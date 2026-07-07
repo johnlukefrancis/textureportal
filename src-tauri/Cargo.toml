@@ -1,0 +1,43 @@
+[package]
+name = "textureportal"
+version = "0.1.0"
+description = "TexturePortal desktop app"
+authors = ["John Luke Francis"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "textureportal_lib"
+path = "src/lib/mod.rs"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "textureportal"
+path = "src/bin/textureportal.rs"
+
+[build-dependencies]
+tauri-build = { version = "2.5.3", features = [] }
+
+[dependencies]
+tauri = { version = "2.9.5", features = [] }
+serde = { version = "1.0.203", features = ["derive"] }
+serde_json = "1"
+dirs = "5.0.1"
+tempfile = "3.10.1"
+rfd = "0.15"
+textureportal_core = { path = "../crates/textureportal_core" }
+textureportal_contract = { path = "../crates/textureportal_contract" }
+textureportal_runtime = { path = "../crates/textureportal_runtime" }
+base64 = "0.22"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.29", features = ["signal", "process"] }
+libc = "0.2"

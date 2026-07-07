@@ -1,0 +1,359 @@
+/*
+ * Path: app/css/ui_primitives.css
+ * Description: ============================================ Terminal Noir UI Primitives Reusable component classes for consistent st...
+ */
+
+/* ============================================
+   Terminal Noir UI Primitives
+   Reusable component classes for consistent styling
+   ============================================ */
+
+/* === Panel Primitives === */
+
+.ui-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.ui-panel--main {
+  background: var(--bg-elevated);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+}
+
+.ui-panel--tray {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+}
+
+/* === Button Primitives === */
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-input);
+
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.ui-button:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.ui-button:active {
+  transform: translateY(0);
+}
+
+.ui-button:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.ui-button:disabled,
+.ui-button[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Active/selected state */
+.ui-button.is-active,
+.ui-button--active {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Ghost variant */
+.ui-button--ghost {
+  background: transparent;
+  border-color: var(--border-subtle);
+}
+
+.ui-button--ghost:hover {
+  background: var(--bg-input);
+  border-color: var(--border-default);
+}
+
+/* Danger variant (mahogany red) */
+.ui-button--danger {
+  background: var(--accent-danger-soft);
+  border-color: var(--accent-danger);
+  color: var(--accent-danger);
+}
+
+.ui-button--danger:hover {
+  background: var(--accent-danger);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--accent-danger-soft);
+}
+
+/* === Chip Primitive (value badges) === */
+
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 3.5ch;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: var(--num);
+  text-align: center;
+}
+
+/* === Typography Utility === */
+
+.ui-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: var(--num);
+  letter-spacing: 0.02em;
+}
+
+/* === Focus Ring Utility === */
+
+.ui-focus:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+/* === Terminal ASCII Motifs === */
+
+/* Bracket decoration [ content ] */
+.ui-terminal-bracket {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ui-terminal-bracket::before {
+  content: "[ ";
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.ui-terminal-bracket::after {
+  content: " ]";
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* Prompt caret for active items */
+.ui-terminal-prompt::before {
+  content: "> ";
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-weight: bold;
+}
+
+/* === Range Slider (Diamond Thumb + Tick Track) === */
+
+.tray-slider,
+.options-slider-input,
+.preview-lighting-range {
+  width: 100%;
+  appearance: none;
+  height: 3px;
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--border-subtle) 0px,
+      var(--border-subtle) 1px,
+      transparent 1px,
+      transparent 8px
+    ),
+    var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  outline: none;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.tray-slider:focus-visible,
+.options-slider-input:focus-visible,
+.preview-lighting-range:focus-visible {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+/* Diamond thumb - WebKit */
+.tray-slider::-webkit-slider-thumb,
+.options-slider-input::-webkit-slider-thumb,
+.preview-lighting-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  transform: rotate(45deg);
+  border: 1px solid var(--accent);
+  background: var(--text-primary);
+  cursor: grab;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.tray-slider::-webkit-slider-thumb:hover,
+.options-slider-input::-webkit-slider-thumb:hover,
+.preview-lighting-range::-webkit-slider-thumb:hover {
+  box-shadow: 0 0 0 2px var(--accent-glow);
+  transform: rotate(45deg) scale(1.15);
+}
+
+.tray-slider::-webkit-slider-thumb:active,
+.options-slider-input::-webkit-slider-thumb:active,
+.preview-lighting-range::-webkit-slider-thumb:active {
+  cursor: grabbing;
+}
+
+/* Diamond thumb - Firefox */
+.tray-slider::-moz-range-track,
+.options-slider-input::-moz-range-track,
+.preview-lighting-range::-moz-range-track {
+  height: 3px;
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--border-subtle) 0px,
+      var(--border-subtle) 1px,
+      transparent 1px,
+      transparent 8px
+    ),
+    var(--bg-input);
+  border: 1px solid var(--border-subtle);
+}
+
+.tray-slider::-moz-range-thumb,
+.options-slider-input::-moz-range-thumb,
+.preview-lighting-range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  border: 1px solid var(--accent);
+  background: var(--text-primary);
+  cursor: grab;
+  box-sizing: border-box;
+}
+
+/* === Spinner Animation === */
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ui-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--border-subtle);
+  border-top-color: var(--accent);
+  animation: ui-spin 0.8s linear infinite;
+}
+
+.ui-spinner--sm {
+  width: 12px;
+  height: 12px;
+}
+
+/* === Scrollbar Styling === */
+
+.ui-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.ui-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ui-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: var(--radius-sm);
+}
+
+.ui-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+/* === Global Accessibility === */
+
+/* Consistent focus ring for any interactive element */
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Remove redundant outlines where custom focus styles exist */
+.ui-button:focus-visible,
+.tray-slider:focus-visible,
+.preview-lighting-range:focus-visible,
+.ui-focus:focus-visible {
+  outline: none;
+}
+
+/* === Motion Discipline === */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Disable all spinner animations */
+  .ui-spinner {
+    animation: none;
+    opacity: 0.8;
+  }
+
+  /* Reduce button transitions to opacity-only */
+  .ui-button {
+    transition: opacity var(--duration-fast) ease-out;
+  }
+
+  .ui-button:hover {
+    transform: none;
+  }
+}
+
+/* === High Contrast Support === */
+
+@media (prefers-contrast: more) {
+  :root {
+    --border-default: rgba(233, 228, 215, 0.28);
+    --border-strong: rgba(233, 228, 215, 0.4);
+    --text-muted: rgba(233, 228, 215, 0.68);
+  }
+}

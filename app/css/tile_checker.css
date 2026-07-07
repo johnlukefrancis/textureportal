@@ -1,0 +1,175 @@
+/*
+ * Path: app/css/tile_checker.css
+ * Description: Tile checker surface - base from .ui-panel--main
+ */
+
+/* Tile checker surface - base from .ui-panel--main */
+
+.tile-checker-surface {
+  width: var(--drop-panel-width);
+  aspect-ratio: var(--drop-aspect-ratio);
+  height: auto;
+  max-height: calc(
+    100vh - var(--tray-height) - var(--nav-height) - (var(--layout-pad) * 4)
+  );
+  border-style: dotted;
+  border-width: 2px;
+  position: relative;
+  overflow: hidden;
+}
+
+body[data-state="dragging"] .tile-checker-surface {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+  box-shadow: 0 0 0 4px var(--accent-glow);
+}
+
+body[data-state="processing"] .tile-checker-surface {
+  border-color: var(--border-default);
+  background: transparent;
+  box-shadow: none;
+  animation: processing-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-state="processing"] .tile-checker-surface {
+    animation: none;
+  }
+}
+
+.tile-checker-canvas {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+/* Score HUD Badge with dark scrim for readability */
+.tile-checker-score {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+
+  /* Dark scrim for readability over bright textures */
+  background: rgba(11, 10, 8, 0.85);
+  backdrop-filter: blur(4px);
+
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  z-index: 2;
+}
+
+.tile-checker-score-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+.tile-checker-score-label {
+  color: var(--text-secondary);
+  margin-right: var(--space-1);
+}
+
+/* Value inherits bracket decoration from .ui-terminal-bracket in HTML */
+.tile-checker-score-value {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+
+  /* Override ui-chip padding for inline use */
+  padding: 0;
+  border: none;
+  background: transparent;
+  min-width: auto;
+}
+
+.tile-checker-score-breakdown {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 10px;
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.tile-checker-score-subrow {
+  display: contents;
+}
+
+.tile-checker-score-sub-value {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  justify-self: end;
+}
+
+.tile-checker-readout {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tray-select {
+  appearance: none;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  width: 100%;
+  text-align: left;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.tray-select:not(:disabled) {
+  cursor: pointer;
+}
+
+.tray-select:not(:disabled):hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.tray-select:not(:disabled):active {
+  transform: translateY(0);
+}
+
+.tray-select:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.tray-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}

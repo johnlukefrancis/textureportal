@@ -1,0 +1,51 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Node/TS
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+
+# Tauri
+/src-tauri/target/
+/src-tauri/binaries/
+target
+
+# IDE
+.idea/
+.vscode/settings.json
+.vscode/launch.json
+.claude/settings.local.json
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build outputs
+*.log
+logs
+.build/
+
+# Screenshots
+docs/screenshots/
+docs/reports/artifacts/pbr_corpus_baseline_full/
+
+# blankstop (reference)
+blankstop
+
+# Texture input/output assets
+assets/input/
+assets/organized/
+assets/output/
+
+# Python cache
+**/__pycache__/
+*.pyc
+*.pyo
+**/.mypy_cache/
+**/.pytest_cache/

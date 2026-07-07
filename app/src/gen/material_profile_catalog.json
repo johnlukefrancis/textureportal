@@ -1,0 +1,170 @@
+[
+  {
+    "id": "unclassified_generic",
+    "label": "Generic",
+    "display": "Generic",
+    "defaults": {
+      "source_mode": "albedo",
+      "material_profile": "unclassified_generic",
+      "material_semantics": "dielectric",
+      "tile_span_m": {
+        "x_m": 1.0,
+        "y_m": 1.0
+      },
+      "relief_amplitude_m": 0.014,
+      "structure_polarity": "auto",
+      "ao_distance_m": 0.035,
+      "roughness_prior": {
+        "baseline": 0.65,
+        "variation": 0.08
+      },
+      "metallic_mask": null,
+      "compute_backend": "auto"
+    },
+    "fidelity_requires_confirmation": true
+  },
+  {
+    "id": "dry_bark",
+    "label": "Dry Bark",
+    "display": "Bark",
+    "defaults": {
+      "source_mode": "albedo",
+      "material_profile": "dry_bark",
+      "material_semantics": "dielectric",
+      "tile_span_m": {
+        "x_m": 1.2,
+        "y_m": 1.2
+      },
+      "relief_amplitude_m": 0.035,
+      "structure_polarity": "dark_is_high",
+      "ao_distance_m": 0.055,
+      "roughness_prior": {
+        "baseline": 0.78,
+        "variation": 0.16
+      },
+      "metallic_mask": null,
+      "compute_backend": "auto"
+    },
+    "fidelity_requires_confirmation": false
+  },
+  {
+    "id": "dry_wood",
+    "label": "Dry Wood",
+    "display": "Wood",
+    "defaults": {
+      "source_mode": "albedo",
+      "material_profile": "dry_wood",
+      "material_semantics": "dielectric",
+      "tile_span_m": {
+        "x_m": 1.0,
+        "y_m": 1.0
+      },
+      "relief_amplitude_m": 0.018,
+      "structure_polarity": "light_is_high",
+      "ao_distance_m": 0.035,
+      "roughness_prior": {
+        "baseline": 0.64,
+        "variation": 0.12
+      },
+      "metallic_mask": null,
+      "compute_backend": "auto"
+    },
+    "fidelity_requires_confirmation": false
+  },
+  {
+    "id": "matte_stone",
+    "label": "Matte Stone",
+    "display": "Stone",
+    "defaults": {
+      "source_mode": "albedo",
+      "material_profile": "matte_stone",
+      "material_semantics": "dielectric",
+      "tile_span_m": {
+        "x_m": 1.0,
+        "y_m": 1.0
+      },
+      "relief_amplitude_m": 0.025,
+      "structure_polarity": "light_is_high",
+      "ao_distance_m": 0.05,
+      "roughness_prior": {
+        "baseline": 0.74,
+        "variation": 0.14
+      },
+      "metallic_mask": null,
+      "compute_backend": "auto"
+    },
+    "fidelity_requires_confirmation": false
+  },
+  {
+    "id": "matte_ground",
+    "label": "Matte Ground",
+    "display": "Ground",
+    "defaults": {
+      "source_mode": "albedo",
+      "material_profile": "matte_ground",
+      "material_semantics": "dielectric",
+      "tile_span_m": {
+        "x_m": 1.0,
+        "y_m": 1.0
+      },
+      "relief_amplitude_m": 0.025,
+      "structure_polarity": "light_is_high",
+      "ao_distance_m": 0.05,
+      "roughness_prior": {
+        "baseline": 0.74,
+        "variation": 0.14
+      },
+      "metallic_mask": null,
+      "compute_backend": "auto"
+    },
+    "fidelity_requires_confirmation": false
+  },
+  {
+    "id": "satin_plastic",
+    "label": "Satin Plastic",
+    "display": "Plastic",
+    "defaults": {
+      "source_mode": "albedo",
+      "material_profile": "satin_plastic",
+      "material_semantics": "dielectric",
+      "tile_span_m": {
+        "x_m": 0.35,
+        "y_m": 0.35
+      },
+      "relief_amplitude_m": 0.004,
+      "structure_polarity": "light_is_high",
+      "ao_distance_m": 0.01,
+      "roughness_prior": {
+        "baseline": 0.42,
+        "variation": 0.05
+      },
+      "metallic_mask": null,
+      "compute_backend": "auto"
+    },
+    "fidelity_requires_confirmation": false
+  },
+  {
+    "id": "clean_metal",
+    "label": "Clean Metal",
+    "display": "Metal",
+    "defaults": {
+      "source_mode": "albedo",
+      "material_profile": "clean_metal",
+      "material_semantics": "conductor",
+      "tile_span_m": {
+        "x_m": 0.35,
+        "y_m": 0.35
+      },
+      "relief_amplitude_m": 0.003,
+      "structure_polarity": "light_is_high",
+      "ao_distance_m": 0.008,
+      "roughness_prior": {
+        "baseline": 0.28,
+        "variation": 0.05
+      },
+      "metallic_mask": null,
+      "compute_backend": "auto"
+    },
+    "fidelity_requires_confirmation": false
+  }
+]

@@ -1,0 +1,150 @@
+/*
+ * Path: app/css/drop.css
+ * Description: Drop mode layout and atmosphere
+ */
+
+/* Drop mode layout and atmosphere */
+
+html,
+body {
+  height: 100%;
+}
+
+body.drop-mode {
+  --drop-aspect-ratio: 4 / 3;
+  --tray-height: 256px;
+  --layout-pad: 18px;
+  --drop-panel-width: 100%;
+  background: radial-gradient(
+      ellipse at top,
+      rgba(24, 22, 18, 0.6) 0%,
+      transparent 50%
+    ),
+    var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: var(--nav-height) minmax(0, 1fr) var(--tray-height);
+  row-gap: var(--layout-pad);
+  overflow: hidden;
+  padding: var(--layout-pad);
+  box-sizing: border-box;
+}
+
+/* Vintage screen scanline overlay */
+body.drop-mode::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0,
+    transparent 2px,
+    rgba(0, 0, 0, 0.03) 2px,
+    rgba(0, 0, 0, 0.03) 4px
+  );
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.drop-mode::before {
+    opacity: 0.2;
+  }
+}
+
+/* ─── State accent system ─────────────────────────────────────────────────── */
+/* Default: READY state (green) */
+body.drop-mode {
+  --state-accent: var(--accent-success);
+  --state-accent-glow: rgba(121, 194, 103, 0.24);
+}
+
+/* DRAGGING: brass */
+body.drop-mode[data-state="dragging"] {
+  --state-accent: var(--accent);
+  --state-accent-glow: rgba(209, 169, 95, 0.32);
+}
+
+/* PROCESSING: brass */
+body.drop-mode[data-state="processing"] {
+  --state-accent: var(--accent);
+  --state-accent-glow: rgba(209, 169, 95, 0.32);
+}
+
+/* SAVING: amber (overrides processing) */
+body.drop-mode[data-saving="true"] {
+  --state-accent: var(--accent-warning);
+  --state-accent-glow: rgba(214, 166, 75, 0.28);
+}
+
+#drop-root {
+  grid-row: 2;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-sizing: border-box;
+  min-height: 0;
+}
+
+/* Drop surface - base from .ui-panel--main */
+.drop-surface {
+  width: var(--drop-panel-width);
+  aspect-ratio: var(--drop-aspect-ratio);
+  height: auto;
+  max-height: calc(
+    100vh - var(--tray-height) - var(--nav-height) - (var(--layout-pad) * 4)
+  );
+  border-style: solid;
+  border-width: 2px;
+  /* State-aware border: subtle 15% tint of state accent */
+  border-color: color-mix(in srgb, var(--state-accent) 15%, var(--border-default));
+  transition: border-color var(--duration-normal) var(--ease-out),
+    background var(--duration-normal) var(--ease-out);
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+}
+
+body[data-state="dragging"] .drop-surface {
+  border-style: dotted;
+  border-color: var(--accent);
+  background: var(--accent-glow);
+  box-shadow: 0 0 0 4px var(--accent-glow);
+}
+
+/* Processing pulse animation */
+@keyframes processing-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--accent-glow);
+  }
+}
+
+body[data-state="processing"] .drop-surface {
+  /* Keep border at default, only the pulse glow is brass */
+  border-color: var(--border-default);
+  background: transparent;
+  box-shadow: none;
+  animation: processing-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-state="processing"] .drop-surface {
+    animation: none;
+  }
+}
+
+body.drop-mode #debug-root,
+body.drop-mode #toast-root {
+  display: none;
+}

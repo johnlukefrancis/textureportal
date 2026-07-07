@@ -1,0 +1,74 @@
+/*
+ * Path: app/css/view_tabs.css
+ * Description: Viewer and tile checker tab visibility.
+ */
+
+body:not([data-view]) .view-panel[data-view-panel="viewer"],
+body[data-view="viewer"] .view-panel[data-view-panel="viewer"],
+body[data-view="tile"] .view-panel[data-view-panel="tile"] {
+  display: block;
+}
+
+.view-panel {
+  display: none;
+}
+
+.view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.view-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+.view-tab::before {
+  content: "[ ";
+  color: var(--text-muted);
+}
+
+.view-tab::after {
+  content: " ]";
+  color: var(--text-muted);
+}
+
+.view-tab:hover:not(.is-active) {
+  color: var(--text-primary);
+}
+
+.view-tab:hover:not(.is-active)::before,
+.view-tab:hover:not(.is-active)::after {
+  color: var(--text-secondary);
+}
+
+.view-tab.is-active {
+  background: var(--accent);
+  color: var(--bg-base);
+  border-radius: var(--radius-sm);
+}
+
+.view-tab.is-active::before,
+.view-tab.is-active::after {
+  color: var(--bg-base);
+}
+
+.view-tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--border-focus);
+}

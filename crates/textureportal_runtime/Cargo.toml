@@ -1,0 +1,12 @@
+[package]
+name = "textureportal_runtime"
+version = "0.1.0"
+edition = "2021"
+description = "Shared non-UI runtime helpers for TexturePortal"
+authors = ["John Luke Francis"]
+license = "MIT"
+publish = false
+
+[dependencies]
+textureportal_contract = { path = "../textureportal_contract" }
+textureportal_core = { path = "../textureportal_core" }

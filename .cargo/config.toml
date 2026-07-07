@@ -1,0 +1,9 @@
+# Keep build outputs + temp files inside the repo on the same WSL filesystem.
+[build]
+target-dir = ".build/target"
+
+[env]
+TMPDIR = { value = ".build/tmp", relative = true }
+TMP = { value = ".build/tmp", relative = true }
+TEMP = { value = ".build/tmp", relative = true }
+TEMPDIR = { value = ".build/tmp", relative = true }

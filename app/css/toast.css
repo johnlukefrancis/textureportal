@@ -1,0 +1,113 @@
+/*
+ * Path: app/css/toast.css
+ * Description: Toast notification overlay
+ */
+
+/* Toast notification overlay */
+
+html.toast-mode,
+html.toast-mode body {
+  background: transparent !important;
+  background-color: transparent !important;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  margin: 0;
+  border-radius: var(--radius-lg);
+}
+
+#toast-root {
+  display: none;
+}
+
+body.toast-mode #toast-root {
+  display: flex;
+}
+
+body.toast-mode #nav-root,
+body.toast-mode #drop-root,
+body.toast-mode #drop-tray,
+body.toast-mode #debug-root {
+  display: none;
+}
+
+#toast-root {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(12px) scale(0.98);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform var(--duration-normal) var(--ease-out),
+    opacity var(--duration-fast) ease-out,
+    visibility 0s linear var(--duration-normal);
+}
+
+#toast-root.show {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    transform var(--duration-normal) var(--ease-out),
+    opacity var(--duration-fast) ease-out,
+    visibility 0s linear 0s;
+}
+
+#toast-root.hiding {
+  transform: translateY(4px) scale(0.99);
+  opacity: 0;
+  transition:
+    transform var(--duration-fast) var(--ease-in-out),
+    opacity var(--duration-fast) ease-in,
+    visibility 0s linear var(--duration-fast);
+}
+
+.toast .message {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--accent-success);
+  white-space: nowrap;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+/* Terminal bracket framing */
+.toast .message::before {
+  content: "[ ";
+  color: var(--text-muted);
+}
+
+.toast .message::after {
+  content: " ]";
+  color: var(--text-muted);
+}
+
+/* Fallback for when backdrop-filter is unsupported */
+@supports not (backdrop-filter: blur(1px)) {
+  #toast-root {
+    background: rgba(24, 22, 18, 0.96);
+  }
+}
+
+/* Accessibility: reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  #toast-root,
+  #toast-root.show,
+  #toast-root.hiding {
+    transition: opacity var(--duration-fast) ease-out;
+    transform: none;
+  }
+}

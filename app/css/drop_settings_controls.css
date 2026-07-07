@@ -1,0 +1,131 @@
+/*
+ * Path: app/css/drop_settings_controls.css
+ * Description: Core settings tray mode and action button styling.
+ */
+
+.tray-mode {
+  position: relative;
+  padding-left: 22px;
+}
+
+.tray-mode::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+#compute-mode[data-value="gpu"],
+#source-mode[data-value="albedo"],
+#material-semantics[data-value="dielectric"],
+#structure-polarity[data-value="dark_is_high"] {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: var(--accent-glow);
+}
+
+#compute-mode[data-value="gpu"]::before,
+#source-mode[data-value="albedo"]::before,
+#material-semantics[data-value="dielectric"]::before,
+#structure-polarity[data-value="dark_is_high"]::before {
+  content: "\25CF";
+  color: var(--accent);
+}
+
+#compute-mode[data-value="cpu"],
+#source-mode[data-value="lit_capture"],
+#material-profile[data-value="dry_bark"],
+#material-profile[data-value="dry_wood"],
+#material-profile[data-value="matte_stone"],
+#material-profile[data-value="matte_ground"],
+#material-profile[data-value="satin_plastic"],
+#material-semantics[data-value="conductor"],
+#structure-polarity[data-value="light_is_high"] {
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+  background: var(--bg-input);
+}
+
+#compute-mode[data-value="cpu"]::before,
+#source-mode[data-value="lit_capture"]::before,
+#material-profile[data-value="dry_bark"]::before,
+#material-profile[data-value="dry_wood"]::before,
+#material-profile[data-value="matte_stone"]::before,
+#material-profile[data-value="matte_ground"]::before,
+#material-profile[data-value="satin_plastic"]::before,
+#material-semantics[data-value="conductor"]::before,
+#structure-polarity[data-value="light_is_high"]::before {
+  content: "\25CB";
+  color: var(--text-muted);
+}
+
+#compute-mode[data-value="auto"],
+#source-mode[data-value="auto"],
+#material-profile[data-value="unclassified_generic"],
+#structure-polarity[data-value="auto"] {
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+}
+
+#compute-mode[data-value="auto"]::before,
+#source-mode[data-value="auto"]::before,
+#material-profile[data-value="unclassified_generic"]::before,
+#structure-polarity[data-value="auto"]::before {
+  content: "\2248";
+  color: var(--text-muted);
+}
+
+#material-semantics[data-value="mixed"] {
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+}
+
+#material-semantics[data-value="mixed"]::before {
+  content: "\2013";
+  color: var(--text-muted);
+}
+
+#material-profile[data-value="clean_metal"] {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: var(--accent-glow);
+}
+
+#material-profile[data-value="clean_metal"]::before {
+  content: "\25A0";
+  color: var(--accent);
+}
+
+#settings-regenerate {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-glow);
+  transition:
+    box-shadow var(--duration-normal) var(--ease-out),
+    border-color var(--duration-normal) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+#settings-regenerate:hover:not(:disabled) {
+  background: var(--accent-glow);
+  color: var(--text-primary);
+}
+
+#settings-regenerate:disabled {
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #settings-regenerate {
+    transition: none;
+  }
+}

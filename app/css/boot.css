@@ -1,0 +1,101 @@
+/*
+ * Path: app/css/boot.css
+ * Description: Boot overlay - terminal initialization aesthetic
+ */
+
+/* Boot overlay - terminal initialization aesthetic */
+
+body.booting #boot-overlay {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#boot-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background: radial-gradient(
+    circle at top,
+    rgba(24, 22, 15, 0.95) 0%,
+    var(--bg-base) 55%,
+    #080705 100%
+  );
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--ease-out);
+}
+
+/* Terminal-style boot indicator: blinking block caret */
+.boot-indicator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+}
+
+/* Blinking caret block */
+.boot-caret {
+  display: inline-block;
+  width: 10px;
+  height: 18px;
+  background: var(--accent);
+  animation: boot-blink 1s step-end infinite;
+}
+
+.boot-label {
+  font-size: var(--text-xs);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Bracket decoration around label */
+.boot-label::before {
+  content: "[ ";
+  color: var(--text-muted);
+}
+
+.boot-label::after {
+  content: " ]";
+  color: var(--text-muted);
+}
+
+@keyframes boot-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Accessibility: disable animation for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .boot-caret {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* High contrast: strengthen caret visibility */
+@media (prefers-contrast: more) {
+  .boot-caret {
+    background: var(--text-primary);
+  }
+
+  .boot-label {
+    color: var(--text-secondary);
+  }
+}

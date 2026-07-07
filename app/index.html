@@ -1,0 +1,282 @@
+<!-- Path: app/index.html -->
+<!-- Description: Core app shell HTML for viewer, preview, tile checker, output controls, and debug console. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TexturePortal</title>
+    <style>
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        background: #0b0a08;
+      }
+    </style>
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/boot.css" />
+    <link rel="stylesheet" href="/css/ui_primitives.css" />
+    <link rel="stylesheet" href="/css/drop.css" />
+    <link rel="stylesheet" href="/css/drop_settings.css" />
+    <link rel="stylesheet" href="/css/drop_settings_controls.css" />
+    <link rel="stylesheet" href="/css/drop_settings_responsive.css" />
+    <link rel="stylesheet" href="/css/tabs.css" />
+    <link rel="stylesheet" href="/css/options_menu.css" />
+    <link rel="stylesheet" href="/css/view_tabs.css" />
+    <link rel="stylesheet" href="/css/preview.css" />
+    <link rel="stylesheet" href="/css/tile_checker.css" />
+    <link rel="stylesheet" href="/css/debug.css" />
+    <link rel="stylesheet" href="/css/output_root.css" />
+    <link rel="stylesheet" href="/css/toast.css" />
+  </head>
+  <body class="booting" data-view="viewer">
+    <div id="boot-overlay" aria-live="polite" aria-label="Loading">
+      <div class="boot-indicator" aria-hidden="true">
+        <span class="boot-caret"></span>
+      </div>
+      <div class="boot-label">Initializing</div>
+    </div>
+
+    <div id="nav-root" class="nav-root" role="navigation" aria-label="View navigation">
+      <div class="nav-surface">
+        <div class="nav-left">
+          <div class="view-tabs" role="tablist" aria-label="Views">
+            <button
+              class="view-tab is-active"
+              type="button"
+              role="tab"
+              data-view-tab="viewer"
+              aria-selected="true"
+            >
+              Viewer
+            </button>
+            <button
+              class="view-tab"
+              type="button"
+              role="tab"
+              data-view-tab="tile"
+              aria-selected="false"
+            >
+              Tile Checker
+            </button>
+          </div>
+        </div>
+        <div class="nav-right">
+          <div class="nav-status" role="status" aria-live="polite">
+            <span class="nav-status-spinner" aria-hidden="true"></span>
+            <span class="nav-status-text">READY</span>
+            <span class="nav-status-vram"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <input id="file-input" type="file" accept=".png,.jpg,.jpeg" hidden />
+
+    <div id="drop-root">
+      <div class="drop-surface ui-panel ui-panel--main view-panel" data-view-panel="viewer">
+        <div class="preview-toolbar" role="group" aria-label="Preview geometry">
+          <button class="preview-control" type="button" data-geometry="sphere" aria-label="Sphere">
+            <img src="/icons/sphere.png" srcset="/icons/sphere@2x.png 2x" alt="" width="40" height="40" />
+          </button>
+          <button class="preview-control" type="button" data-geometry="cube" aria-label="Cube">
+            <img src="/icons/cube.png" srcset="/icons/cube@2x.png 2x" alt="" width="40" height="40" />
+          </button>
+          <button class="preview-control" type="button" data-geometry="plane" aria-label="Plane">
+            <img src="/icons/plane.png" srcset="/icons/plane@2x.png 2x" alt="" width="40" height="40" />
+          </button>
+          <button id="preview-inspection-mode" class="preview-inspection-button ui-button" type="button">
+            Map: Material
+          </button>
+        </div>
+
+        <div class="preview-lighting is-collapsed" aria-label="Lighting controls">
+          <button
+            class="preview-lighting-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-label="Toggle lighting controls"
+          >
+            <span class="preview-lighting-toggle-icon"></span>
+          </button>
+          <div class="preview-lighting-content">
+            <div class="preview-lighting-header">
+              <label class="preview-lighting-label" for="preview-exposure">Exposure</label>
+              <output class="preview-lighting-value ui-chip ui-mono" id="preview-exposure-value" for="preview-exposure">0.9</output>
+            </div>
+            <input id="preview-exposure" class="preview-lighting-range" type="range" min="0.4" max="2.5" step="0.05" value="0.9" />
+
+            <div class="preview-lighting-header">
+              <label class="preview-lighting-label" for="preview-lighting-intensity">Brightness</label>
+              <output
+                class="preview-lighting-value ui-chip ui-mono"
+                id="preview-lighting-intensity-value"
+                for="preview-lighting-intensity"
+              >
+                1.5
+              </output>
+            </div>
+            <input
+              id="preview-lighting-intensity"
+              class="preview-lighting-range"
+              type="range"
+              min="0.1"
+              max="6"
+              step="0.05"
+              value="1.5"
+            />
+          </div>
+          <button id="preview-lighting-mode" class="preview-lighting-button ui-button" type="button">
+            Lighting: Soft
+          </button>
+        </div>
+
+        <div class="preview-canvas" aria-label="3D preview"></div>
+      </div>
+
+      <div
+        class="tile-checker-surface ui-panel ui-panel--main view-panel"
+        data-view-panel="tile"
+        aria-label="Tile checker"
+      >
+        <div class="tile-checker-score" role="status" aria-live="polite">
+          <div class="tile-checker-score-row">
+            <span class="tile-checker-score-label">Tileable:</span>
+            <span class="tile-checker-score-value ui-chip ui-mono ui-terminal-bracket" id="tile-score-value">--%</span>
+          </div>
+          <div class="tile-checker-score-breakdown" aria-hidden="true">
+            <div class="tile-checker-score-subrow">
+              <span class="tile-checker-score-sub-label">Edge</span>
+              <span class="tile-checker-score-sub-value" id="tile-score-edge">--%</span>
+            </div>
+            <div class="tile-checker-score-subrow">
+              <span class="tile-checker-score-sub-label">Band HF</span>
+              <span class="tile-checker-score-sub-value" id="tile-score-band">--%</span>
+            </div>
+            <div class="tile-checker-score-subrow">
+              <span class="tile-checker-score-sub-label">Continuity</span>
+              <span class="tile-checker-score-sub-value" id="tile-score-continuity">--%</span>
+            </div>
+            <div class="tile-checker-score-subrow">
+              <span class="tile-checker-score-sub-label">Frame</span>
+              <span class="tile-checker-score-sub-value" id="tile-score-frame">--%</span>
+            </div>
+          </div>
+        </div>
+        <div class="tile-checker-canvas" aria-label="Tile checker preview"></div>
+      </div>
+    </div>
+
+    <section id="drop-tray" class="drop-tray" aria-label="Settings tray">
+      <div class="tray-surface ui-panel ui-panel--tray">
+        <div class="tray-grid tray-grid--viewer tray-grid--tile">
+          <fieldset class="tray-group tray-group--sliders">
+            <legend class="tray-legend">Scale</legend>
+            <div class="tray-slider-row">
+              <label class="tray-label" for="tile-span">Tile m</label>
+              <input id="tile-span" class="tray-slider" type="range" min="0.1" max="5" step="0.05" value="1" />
+              <output class="tray-value ui-chip ui-mono" id="tile-span-value" for="tile-span">1.00</output>
+            </div>
+            <div class="tray-slider-row">
+              <label class="tray-label" for="relief-amplitude">Relief m</label>
+              <input id="relief-amplitude" class="tray-slider" type="range" min="0" max="0.12" step="0.001" value="0" />
+              <output class="tray-value ui-chip ui-mono" id="relief-amplitude-value" for="relief-amplitude">0.000</output>
+            </div>
+            <div class="tray-slider-row">
+              <label class="tray-label" for="ao-distance">AO m</label>
+              <input id="ao-distance" class="tray-slider" type="range" min="0.001" max="0.25" step="0.001" value="0.02" />
+              <output class="tray-value ui-chip ui-mono" id="ao-distance-value" for="ao-distance">0.020</output>
+            </div>
+            <div class="tray-slider-row">
+              <label class="tray-label" for="roughness-baseline">Rough</label>
+              <input id="roughness-baseline" class="tray-slider" type="range" min="0.02" max="1" step="0.01" value="0.65" />
+              <output class="tray-value ui-chip ui-mono" id="roughness-baseline-value" for="roughness-baseline">0.65</output>
+            </div>
+            <div class="tray-slider-row">
+              <label class="tray-label" for="roughness-variation">Var</label>
+              <input id="roughness-variation" class="tray-slider" type="range" min="0" max="0.5" step="0.01" value="0" />
+              <output class="tray-value ui-chip ui-mono" id="roughness-variation-value" for="roughness-variation">0.00</output>
+            </div>
+          </fieldset>
+
+          <fieldset class="tray-group tray-group--modes">
+            <legend class="tray-legend">Modes</legend>
+            <div class="tray-mode-stack">
+              <button id="source-mode" class="tray-mode ui-button" type="button">Source: Albedo</button>
+              <button id="material-profile" class="tray-mode ui-button" type="button">Profile: Generic</button>
+              <button id="material-semantics" class="tray-mode ui-button" type="button">Metal: Dielectric</button>
+              <button id="structure-polarity" class="tray-mode ui-button" type="button">Polarity: Auto</button>
+              <button id="compute-mode" class="tray-mode ui-button" type="button">Compute: Auto</button>
+              <input id="metallic-mask-path" class="tray-input ui-input" type="text" placeholder="Metal mask path" />
+            </div>
+          </fieldset>
+
+          <fieldset class="tray-group tray-group--actions">
+            <legend class="tray-legend">Actions</legend>
+            <div class="tray-action-stack">
+              <button id="pick-button" class="tray-action ui-button" type="button">Choose File</button>
+              <button id="settings-regenerate" class="tray-action ui-button" type="button" disabled>Regenerate</button>
+              <button id="settings-reset" class="tray-action ui-button ui-button--danger" type="button">Reset</button>
+              <div class="options-menu options-menu--tray output-menu" data-output-menu>
+                <button
+                  class="options-trigger ui-button"
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  data-output-trigger
+                >
+                  Outputs
+                </button>
+                <div class="options-panel" role="menu" aria-label="Output folder">
+                  <div class="options-section">
+                    <div class="output-menu-path" data-output-path title="">---</div>
+                    <div class="output-menu-warning" data-output-warning hidden></div>
+                    <div class="output-menu-actions">
+                      <button class="ui-button" type="button" data-output-choose>Choose</button>
+                      <button class="ui-button" type="button" data-output-open>Open</button>
+                      <button class="ui-button ui-button--danger" type="button" data-output-reset hidden>Reset</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+    <section id="debug-root" class="debug-root" aria-label="Debug console">
+      <header class="console-header">
+        <div class="console-title">Run Log</div>
+        <div class="console-path" title="Current run log">
+          <span id="console-log-path">logs/run_latest.txt</span>
+        </div>
+        <button class="console-action ui-button" id="console-open-logs" type="button">Open Logs</button>
+      </header>
+      <div class="console-controls">
+        <input id="console-filter" class="console-filter ui-input" type="search" placeholder="Filter" aria-label="Filter log entries" />
+        <div class="console-levels" role="group" aria-label="Log levels">
+          <button class="console-level ui-button" type="button" data-level="trace" aria-pressed="false">Trace</button>
+          <button class="console-level ui-button" type="button" data-level="debug" aria-pressed="false">Debug</button>
+          <button class="console-level ui-button is-active" type="button" data-level="info" aria-pressed="true">Info</button>
+          <button class="console-level ui-button is-active" type="button" data-level="warn" aria-pressed="true">Warn</button>
+          <button class="console-level ui-button is-active" type="button" data-level="error" aria-pressed="true">Error</button>
+        </div>
+        <button class="console-action ui-button is-active" id="console-tail" type="button" aria-pressed="true">Tail</button>
+        <button class="console-action ui-button" id="console-copy-visible" type="button">Copy Visible</button>
+        <button class="console-action ui-button" id="console-copy-all" type="button">Copy All</button>
+      </div>
+      <div id="console-list-container" class="console-list-container ui-scrollbar">
+        <div id="console-list" class="console-list" role="log" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <div id="toast-root" class="toast-root" role="status" aria-live="polite">
+      <div id="message">Maps generated</div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

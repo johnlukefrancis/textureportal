@@ -1,0 +1,20 @@
+[package]
+name = "textureportal_watch"
+version = "0.1.0"
+edition = "2021"
+description = "File watcher CLI for organizing Midjourney texture downloads"
+authors = ["John Luke Francis"]
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "textureportal_watch"
+path = "src/main.rs"
+
+[dependencies]
+notify = "6"
+toml = "0.8"
+serde = { version = "1", features = ["derive"] }
+clap = { version = "4", features = ["derive"] }
+regex = "1"
+anyhow = "1"

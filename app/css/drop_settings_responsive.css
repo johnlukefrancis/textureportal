@@ -1,0 +1,54 @@
+/*
+ * Path: app/css/drop_settings_responsive.css
+ * Description: Settings tray responsive breakpoints
+ */
+
+/* Settings tray responsive breakpoints */
+
+/* Medium screens: 2-column (sliders span full width, modes+actions row) */
+@media (max-width: 980px) {
+  .tray-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+  }
+
+  .tray-group--sliders {
+    grid-column: 1 / -1;
+  }
+
+  .tray-group--actions {
+    display: block;
+  }
+
+  .tray-action-stack {
+    flex-direction: row;
+  }
+
+  .tray-action {
+    flex: 1;
+    min-height: auto;
+  }
+}
+
+/* Small screens: single column stack */
+@media (max-width: 720px) {
+  .tray-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tray-slider-row {
+    grid-template-columns: 60px 1fr 44px;
+  }
+
+  .tray-slider-row--pair {
+    grid-template-columns: 1fr;
+  }
+
+  .tray-slider-pair {
+    grid-template-columns: 60px 1fr 44px;
+  }
+
+  .tray-action-stack {
+    flex-direction: row;
+  }
+}

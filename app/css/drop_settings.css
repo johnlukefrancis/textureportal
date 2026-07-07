@@ -1,0 +1,172 @@
+/*
+ * Path: app/css/drop_settings.css
+ * Description: Core settings tray layout.
+ */
+
+#drop-tray {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 0;
+  box-sizing: border-box;
+  height: var(--tray-height, auto);
+}
+
+.tray-surface {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  box-sizing: border-box;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-top-color: color-mix(in srgb, var(--state-accent) 15%, var(--border-strong));
+  border-radius: 0;
+  box-shadow:
+    inset 0 1px 0 var(--border-subtle),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+  transition: border-top-color var(--duration-normal) var(--ease-out);
+}
+
+.tray-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr) minmax(140px, 1fr);
+  gap: var(--space-4);
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+
+body:not([data-view]) .tray-grid--viewer,
+body[data-view="viewer"] .tray-grid--viewer,
+body[data-view="tile"] .tray-grid--tile {
+  display: grid;
+}
+
+.tray-grid--viewer,
+.tray-grid--tile {
+  display: none;
+}
+
+.tray-group {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.tray-legend {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  padding: 0 0 var(--space-2) 0;
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--accent);
+  opacity: 0.6;
+  width: 100%;
+  display: block;
+}
+
+.tray-group--sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  height: 100%;
+  align-self: stretch;
+}
+
+.tray-slider-row {
+  display: grid;
+  grid-template-columns: 72px 1fr 52px;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-height: 28px;
+  padding: 0;
+  position: relative;
+}
+
+.tray-slider-row + .tray-slider-row {
+  border-top: none;
+  margin-top: 4px;
+  padding-top: var(--space-1);
+}
+
+.tray-slider-row + .tray-slider-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  border-top: 1px solid var(--border-subtle);
+  transform: translateY(-4px);
+  pointer-events: none;
+}
+
+.tray-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.tray-value {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  min-width: 4ch;
+  white-space: nowrap;
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 2px 6px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  color: var(--text-primary);
+}
+
+.tray-value::before {
+  content: "[ ";
+  color: var(--text-muted);
+}
+
+.tray-value::after {
+  content: " ]";
+  color: var(--text-muted);
+}
+
+.tray-mode-stack,
+.tray-action-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tray-mode,
+.tray-action,
+.tray-input {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.tray-input {
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0;
+}
+
+body.debug-mode #drop-tray,
+body.toast-mode #drop-tray {
+  display: none;
+}

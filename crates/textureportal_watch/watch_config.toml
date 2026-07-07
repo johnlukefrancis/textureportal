@@ -1,0 +1,48 @@
+# TexturePortal Watch Configuration
+# Organizes Midjourney texture downloads by category
+
+watch_dir = "assets/raw"
+output_dir = "assets/organized"
+
+# Category rules - first match wins
+# Patterns are case-insensitive substring matches
+
+[[categories]]
+name = "film_grain"
+patterns = ["Film_grain", "film_noise", "grain_texture", "35mm_grit", "cinematic_grain"]
+
+[[categories]]
+name = "bloom"
+patterns = ["bloom", "glow", "lens_dirt", "bokeh", "halo", "nebula"]
+
+[[categories]]
+name = "noise"
+patterns = ["Stochastic", "chromatic_noise", "blue-noise", "dither", "stipple", "noise_field", "procedural_noise"]
+
+[[categories]]
+name = "glyph"
+patterns = ["glyph_atlas", "triangle", "symbol", "vector_symb"]
+
+[[categories]]
+name = "geological"
+patterns = ["Breccia", "Dust_Varves", "Micro-Dunes", "Spherulitic", "Olivine", "Granular", "Accretionary", "Fairy-Castle", "Fairy_Castle"]
+
+[[categories]]
+name = "holographic"
+patterns = ["Holographic", "iridescent", "Thin-Film", "oil-film", "foil"]
+
+[[categories]]
+name = "procedural"
+patterns = ["seamless_procedural", "procedural_texture", "abyssal_void"]
+
+[[categories]]
+name = "prismatic"
+patterns = ["Prismatic", "quantum_dust", "RGB_fringe", "chromatic_bloom"]
+
+[[categories]]
+name = "gradient"
+patterns = ["gradient", "palette"]
+
+# Default for unmatched files
+[fallback]
+name = "uncategorized"

@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = [
+  "src-tauri",
+  "crates/textureportal_cli",
+  "crates/textureportal_core",
+  "crates/textureportal_contract",
+  "crates/textureportal_runtime",
+  "crates/textureportal_watch"
+]
+
+[profile.dev.package.textureportal_core]
+opt-level = 3

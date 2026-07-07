@@ -1,0 +1,24 @@
+[package]
+name = "textureportal_cli"
+version = "0.1.0"
+edition = "2021"
+description = "Headless TexturePortal derivation CLI"
+authors = ["John Luke Francis"]
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "textureportal-cli"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+textureportal_contract = { path = "../textureportal_contract" }
+textureportal_core = { path = "../textureportal_core" }
+textureportal_runtime = { path = "../textureportal_runtime" }
+
+[dev-dependencies]
+image = { version = "0.25.5", default-features = false, features = ["png"] }
