@@ -1,49 +1,51 @@
 # TexturePortal
 
-TexturePortal is a fast Rust/TypeScript tool for deterministic PBR texture
-extraction, live material preview, tileability scoring, and CLI batch workflows.
+[Try TexturePortal in the browser](https://texture-portal.com)
 
-Drop in a source texture, derive a full PBR map set, inspect it in the viewer,
-then check how well the base texture repeats before moving it into an engine.
-The app is available as a local Tauri desktop tool and has a client-side web
-build that runs the Rust core through WASM.
+TexturePortal turns a source texture into deterministic PBR maps, previews the
+result as a material, and scores how well the texture tiles.
+
+The public web app is the easiest way to use it: drop in an image, derive maps
+locally in the browser, inspect the material, check tileability, and download
+the generated files. Textures are not uploaded to a server. The local desktop
+app and CLI are for filesystem workflows, output folders, terminal automation,
+and batch/agent use.
 
 ![TexturePortal viewer screenshot](assets/screenshots/viewer.png)
 
 ## Highlights
 
-- Fast local PBR extraction from one source image.
+- Browser PBR extraction from one source image using the Rust core through
+  WASM.
 - Deterministic exports for BaseColor, Normal DX, AO, Roughness, Metallic, ORM,
   Height, and `TexturePortalMaterial.json`.
 - Live preview surface for inspecting the latest derived material.
 - Tile Checker with repeated BaseColor view and tileability scoring for edge
   continuity, high-frequency bands, continuity, and frame consistency.
-- `textureportal-cli` for terminal, agent, and directory batch workflows.
-- Browser build with local file processing, in-memory artifacts, and map/zip
-  downloads.
+- `compute:auto` prefers WebGPU when available and records GPU/CPU fallback
+  truthfully in metadata.
+- Map and zip downloads from the browser.
+- `textureportal-cli` for local terminal, agent, and directory batch workflows.
 
 ![TexturePortal tile checker screenshot](assets/screenshots/tile_checker.png)
 
 ## App Surfaces
 
-TexturePortal is local-first. Textures are processed on the machine running the
-app, and generated artifacts stay out of the repository.
+TexturePortal processes textures on the machine running it, and generated
+artifacts stay out of the repository.
 
-- **Web app:** accepts local image files in the browser, runs the Rust core via
-  WASM, previews Blob URL outputs, scores tileability, and downloads individual
-  maps or a zip.
+- **Web app:** the primary public surface at
+  <https://texture-portal.com>. It accepts local image files in the browser,
+  runs the Rust core via WASM/WebGPU with CPU fallback, previews Blob URL
+  outputs, scores tileability, and downloads individual maps or a zip.
 - **Desktop app:** uses Tauri for native file paths, output folders, and local
   workflow conveniences.
 - **CLI:** runs the same core derivation path for terminal, agent, and directory
   batch workflows.
 
-`compute:auto` prefers GPU acceleration when WebGPU/native GPU execution is
-available and records explicit CPU fallback in the output metadata when it is
-not.
-
 ## What It Exports
 
-Each derive run writes a generic PBR set:
+Each derive run exports a generic PBR set:
 
 - `BaseColor.png`
 - `Normal.png`
@@ -54,35 +56,40 @@ Each derive run writes a generic PBR set:
 - `Height.png`
 - `TexturePortalMaterial.json`
 
-By default, outputs are written next to the input as
-`<input_stem>_Output/`. The app can also use an explicit output root.
+The web app downloads these as individual files or a zip. The desktop app and
+CLI write them to local output folders; by default, native outputs are written
+next to the input as `<input_stem>_Output/`, and the app can also use an
+explicit output root.
 
-## Web Build
+## Use The Web App
+
+Open <https://texture-portal.com> in a modern browser. Chrome and Edge currently
+have the best WebGPU support. If WebGPU is unavailable, TexturePortal falls back
+to CPU and records that in `TexturePortalMaterial.json`.
+
+No account, upload server, or cloud storage is used.
+
+## Local Development
 
 Prerequisites:
 
 - Rust stable toolchain with the `wasm32-unknown-unknown` target
 - Node.js and pnpm
 - `wasm-bindgen-cli`
+- Tauri 2 requirements if you are running the desktop app
 
-Install dependencies with pnpm, then run `pnpm run build:web`. The script builds
-the Rust WASM package, copies the wasm-bindgen output into the Vite public asset
-folder, and writes the static web app to `dist/`.
+Install dependencies with pnpm.
 
-## Desktop Build
+Useful scripts:
 
-Prerequisites:
+- `pnpm run dev` - Vite dev server for the frontend.
+- `pnpm run build:web` - build the Rust WASM package and static web app into
+  `dist/`.
+- `pnpm run preview:web` - preview the production web build locally.
+- `pnpm tauri:dev` - run the desktop app during development.
+- `pnpm tauri:build` - build desktop bundles.
 
-- Rust stable toolchain
-- Node.js and pnpm
-- Tauri 2 requirements for your operating system
-
-Install dependencies with pnpm, then use the package scripts in `package.json`
-for development and builds. The main desktop app script is `tauri:dev`;
-production desktop bundles use `tauri:build`.
-
-This repository includes a Tauri desktop app, Rust workspace crates for the core
-pipeline, and a CLI crate. The important source folders are:
+The important source folders are:
 
 - `app/` - TypeScript/Vite frontend
 - `src-tauri/` - Tauri shell and app commands
@@ -95,10 +102,10 @@ pipeline, and a CLI crate. The important source folders are:
 It accepts a single image or a directory of images, supports JSON output for
 automation, and can use CPU, GPU, or automatic backend selection.
 
-During development, run the Cargo package `textureportal_cli` and pass `derive`
-an image or folder plus an optional output root. Directory mode is useful for
-agent and batch workflows even though batching is not exposed in the desktop UI
-yet.
+Use the CLI when you want repeatable local output folders, automation, agent
+workflows, or directory batching. During development, run the Cargo package
+`textureportal_cli` and pass `derive` an image or folder plus an optional output
+root.
 
 ## Unreal Import Notes
 
@@ -114,8 +121,9 @@ yet.
 - Generated PBR outputs.
 - Logs or packaged binaries.
 - Cloud uploads, accounts, or server-side texture storage.
-- Browser access to local output folders or shell workflows; those stay in the
-  desktop app and CLI.
+- Browser access to local output folders, shell workflows, or directory
+  watching; those stay in the desktop app and CLI.
+- A promise that desktop packaging is equally tested on every operating system.
 
 ## License
 
