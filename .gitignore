@@ -30,6 +30,7 @@ Thumbs.db
 *.log
 logs
 .build/
+assets/public/wasm/
 
 # Screenshots
 docs/screenshots/

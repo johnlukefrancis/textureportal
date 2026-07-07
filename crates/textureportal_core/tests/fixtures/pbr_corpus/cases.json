@@ -1,0 +1,122 @@
+{
+  "schema": "textureportal_pbr_corpus_manifest_v1",
+  "producer_state": "current_frozen_cpu_baseline",
+  "inputs_dir": "crates/textureportal_core/tests/fixtures/pbr_corpus/inputs",
+  "cases": [
+    {
+      "id": "tree_bark_derived_basecolor",
+      "input": "inputs/tree_bark_basecolor.png",
+      "source_hash_sha256": "ad13501f093b5bf9a7389f7dcdf1a425ed08dd6748ff83070d6f0334cbc9db8c",
+      "original_repo_path": "assets/output/tree_bark/BaseColor.png",
+      "source_mode": "albedo",
+      "source_kind": "derived_basecolor_existing_repo_output",
+      "operation": "preserve_bytes",
+      "material_profile": "dry_bark",
+      "tile_span_m": 1.2,
+      "relief_amplitude_m": 0.035,
+      "ao_distance_m": 0.055,
+      "roughness_prior": {
+        "baseline": 0.78,
+        "variation": 0.16
+      },
+      "polarity": "dark_is_high",
+      "qualitative_invariants": [
+        "records bark-like high-frequency ridges without claiming map correctness",
+        "normal and height polarity are baseline observations only",
+        "roughness should remain bounded by the current profile prior"
+      ]
+    },
+    {
+      "id": "terrain_meadow_ground_lit",
+      "input": "inputs/terrain_meadow.png",
+      "source_hash_sha256": "9f9dc8a2365bcd477c2de4d6626d46cf2a4c23ce1064e509aab68e730cc285cc",
+      "original_repo_path": "assets/organized/terrain/terrain_meadow.png",
+      "source_mode": "lit_capture",
+      "source_kind": "raw_repo_asset_ignored_source_lane",
+      "operation": "preserve_bytes",
+      "material_profile": "matte_ground",
+      "tile_span_m": 1.0,
+      "relief_amplitude_m": 0.025,
+      "ao_distance_m": 0.05,
+      "roughness_prior": {
+        "baseline": 0.74,
+        "variation": 0.14
+      },
+      "polarity": "light_is_high",
+      "qualitative_invariants": [
+        "captures a ground case from the terrain source lane JL named",
+        "records current behavior on a visibly lit source",
+        "source suitability warnings are evidence, not test failures"
+      ]
+    },
+    {
+      "id": "breccia_stone_clean",
+      "input": "inputs/breccia_vesicular_pockets.png",
+      "source_hash_sha256": "d7a695f5957cce51cb48bdc2edcbe25f7f099d74859ec30e34fa9cbbedda4542",
+      "original_repo_path": "assets/organized/geological/breccia_vesicular_pockets_impact_48e070a8_0.png",
+      "source_mode": "albedo",
+      "source_kind": "raw_repo_asset_ignored_source_lane",
+      "operation": "preserve_bytes",
+      "material_profile": "matte_stone",
+      "tile_span_m": 1.0,
+      "relief_amplitude_m": 0.025,
+      "ao_distance_m": 0.05,
+      "roughness_prior": {
+        "baseline": 0.74,
+        "variation": 0.14
+      },
+      "polarity": "light_is_high",
+      "qualitative_invariants": [
+        "stone baseline should expose band decisions for pocketed texture",
+        "decoded AO and Normal distributions are recorded independently",
+        "no producer thresholds are changed to fit this case"
+      ]
+    },
+    {
+      "id": "accretionary_varves_difficult",
+      "input": "inputs/accretionary_dust_varves.png",
+      "source_hash_sha256": "2d2212295bf041f0a4479efceb90689584cca9408a65dbe0f24868cc66941b5e",
+      "original_repo_path": "assets/organized/geological/accretionary_dust_varves_extremely_855824c7_0.png",
+      "source_mode": "lit_capture",
+      "source_kind": "raw_repo_asset_ignored_source_lane",
+      "operation": "preserve_bytes",
+      "material_profile": "matte_ground",
+      "tile_span_m": 1.0,
+      "relief_amplitude_m": 0.025,
+      "ao_distance_m": 0.05,
+      "roughness_prior": {
+        "baseline": 0.74,
+        "variation": 0.14
+      },
+      "polarity": "light_is_high",
+      "qualitative_invariants": [
+        "difficult striated source should remain visibly called out as evidence-only",
+        "current producer may confuse lighting and relief; report without correcting",
+        "band decisions and suitability warnings must be preserved in the artifact"
+      ]
+    },
+    {
+      "id": "holographic_foil_smooth_manufactured",
+      "input": "inputs/holographic_foil_microtexture.png",
+      "source_hash_sha256": "e5d710b9560cfb750161fde5670e5c26f79cb3d8425c222cb059bc21889d28c1",
+      "original_repo_path": "assets/organized/holographic/holographic_foil_microtexture_neutral_71c41cdf_0.png",
+      "source_mode": "lit_capture",
+      "source_kind": "raw_repo_asset_ignored_source_lane",
+      "operation": "preserve_bytes",
+      "material_profile": "clean_metal",
+      "tile_span_m": 0.35,
+      "relief_amplitude_m": 0.003,
+      "ao_distance_m": 0.008,
+      "roughness_prior": {
+        "baseline": 0.28,
+        "variation": 0.05
+      },
+      "polarity": "light_is_high",
+      "qualitative_invariants": [
+        "smooth manufactured surface records conductor-profile behavior",
+        "highlight and chroma effects are preserved as difficult source evidence",
+        "metallic and roughness outputs are baseline observations only"
+      ]
+    }
+  ]
+}

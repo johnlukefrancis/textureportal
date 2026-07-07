@@ -64,24 +64,26 @@ impl BlurPipelines {
 
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("textureportal-blur-pipeline-layout"),
-            bind_group_layouts: &[&bind_group_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&bind_group_layout)],
+            immediate_size: 0,
         });
 
         let pipeline_x = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("textureportal-blur-x"),
             layout: Some(&pipeline_layout),
             module: &shader,
-            entry_point: "blur_x",
+            entry_point: Some("blur_x"),
             compilation_options: wgpu::PipelineCompilationOptions::default(),
+            cache: None,
         });
 
         let pipeline_y = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("textureportal-blur-y"),
             layout: Some(&pipeline_layout),
             module: &shader,
-            entry_point: "blur_y",
+            entry_point: Some("blur_y"),
             compilation_options: wgpu::PipelineCompilationOptions::default(),
+            cache: None,
         });
 
         Self {

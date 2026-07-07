@@ -22,6 +22,16 @@ pub struct GpuAdapterReport {
     pub driver_info: String,
 }
 
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GpuRuntimeDiagnostics {
+    pub webgpu_api_present: bool,
+    pub context_initialized: bool,
+    pub context_available: bool,
+    pub adapter: Option<GpuAdapterReport>,
+    pub failure_reason: Option<String>,
+}
+
 pub fn core_build_info() -> CoreBuildInfo {
     CoreBuildInfo {
         profile: env!("TEXTUREPORTAL_CORE_PROFILE"),
@@ -45,4 +55,21 @@ pub fn gpu_adapter_report() -> Option<GpuAdapterReport> {
         driver: info.driver,
         driver_info: info.driver_info,
     })
+}
+
+#[cfg(target_arch = "wasm32")]
+pub async fn gpu_runtime_diagnostics_async() -> GpuRuntimeDiagnostics {
+    crate::gpu::runtime_diagnostics_async().await
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub async fn gpu_runtime_diagnostics_async() -> GpuRuntimeDiagnostics {
+    let adapter = gpu_adapter_report();
+    GpuRuntimeDiagnostics {
+        webgpu_api_present: false,
+        context_initialized: adapter.is_some(),
+        context_available: adapter.is_some(),
+        adapter,
+        failure_reason: None,
+    }
 }

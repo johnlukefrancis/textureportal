@@ -6,7 +6,8 @@ members = [
   "crates/textureportal_core",
   "crates/textureportal_contract",
   "crates/textureportal_runtime",
-  "crates/textureportal_watch"
+  "crates/textureportal_watch",
+  "crates/textureportal_wasm"
 ]
 
 [profile.dev.package.textureportal_core]

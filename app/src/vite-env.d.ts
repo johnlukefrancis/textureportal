@@ -8,4 +8,5 @@ declare interface Window {
   __textureportalDebug?: boolean;
   __textureportalWebgpu?: boolean;
   __tp_initialized?: boolean;
+  __TAURI_INTERNALS__?: unknown;
 }

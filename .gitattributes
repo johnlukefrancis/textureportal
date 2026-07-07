@@ -1,1 +1,4 @@
-# Public export has no custom merge attributes.
+# Append-only or hand-authored discovery docs should not block merges on conflict markers.
+# Dedupe changelog entries manually and keep workflow sections first.
+docs/changelog.md merge=union
+docs/guide.md merge=union

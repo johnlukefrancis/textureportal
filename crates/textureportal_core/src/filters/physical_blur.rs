@@ -30,6 +30,31 @@ pub fn scale_blur(
     box_blur_wrap(&second, radius)
 }
 
+#[cfg(target_arch = "wasm32")]
+pub async fn scale_blur_async(
+    input: &FloatImage,
+    sigma_px: f32,
+    backend: ComputeBackend,
+    op: &str,
+    usage: &mut BackendUsage,
+) -> FloatImage {
+    if sigma_px <= DIRECT_GAUSSIAN_MAX_SIGMA_PX {
+        let result = crate::filters::gaussian_backend::gaussian_blur_reported_async(
+            input,
+            sigma_px.max(0.25),
+            backend,
+        )
+        .await;
+        usage.record(op, result.executed);
+        return result.output;
+    }
+    usage.record(op, ComputeBackend::Cpu);
+    let radius = sigma_px.ceil().max(1.0) as usize;
+    let first = box_blur_wrap(input, radius);
+    let second = box_blur_wrap(&first, radius);
+    box_blur_wrap(&second, radius)
+}
+
 pub(crate) fn box_blur_wrap(input: &FloatImage, radius: usize) -> FloatImage {
     let temp = box_blur_horizontal(input, radius);
     box_blur_vertical(&temp, radius)

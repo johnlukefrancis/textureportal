@@ -8,6 +8,9 @@ import {
   pickOutputRoot,
 } from "../ipc/output_root";
 import type { OutputRootInfo } from "../ipc/output_root";
+import { downloadArtifact, downloadArtifactZip } from "../platform/artifacts";
+import { isWebRuntime } from "../platform/runtime";
+import { getRunState } from "../state/run_state";
 import { readOutputRootPath, writeOutputRootPath } from "./output_root_state";
 
 type OutputMenuEntry = {
@@ -68,6 +71,11 @@ export async function initOutputRoot(): Promise<void> {
     .filter((e): e is OutputMenuEntry => e !== null);
 
   if (entries.length === 0) {
+    return;
+  }
+
+  if (isWebRuntime()) {
+    initWebDownloads(entries);
     return;
   }
 
@@ -142,3 +150,106 @@ export async function initOutputRoot(): Promise<void> {
     }
   });
 }
+
+const artifactNames = [
+  "BaseColor.png",
+  "Normal.png",
+  "AO.png",
+  "Roughness.png",
+  "Metallic.png",
+  "ORM.png",
+  "Height.png",
+  "TexturePortalMaterial.json",
+] as const;
+
+const initWebDownloads = (entries: OutputMenuEntry[]): void => {
+  const requestId = (): string | null => getRunState().result?.request_id ?? null;
+
+  for (const entry of entries) {
+    entry.trigger.textContent = "Downloads";
+    entry.path.textContent = "Run a texture to download outputs";
+    entry.path.title = "Browser outputs are kept in memory until the next page load.";
+    entry.warning.hidden = true;
+    entry.choose.textContent = "ZIP";
+    entry.open.textContent = "BaseColor";
+    entry.reset.hidden = false;
+    entry.reset.textContent = "Material";
+
+    const actions = entry.menu.querySelector<HTMLElement>(".output-menu-actions");
+    if (actions) {
+      for (const name of artifactNames.filter(
+        (artifact) => artifact !== "BaseColor.png" && artifact !== "TexturePortalMaterial.json",
+      )) {
+        const button = document.createElement("button");
+        button.className = "ui-button";
+        button.type = "button";
+        button.textContent = name.replace(".png", "").replace("TexturePortalMaterial.json", "Material");
+        button.addEventListener("click", () => {
+          const active = requestId();
+          if (active) {
+            downloadArtifact(active, name);
+          }
+        });
+        actions.append(button);
+      }
+    }
+
+    entry.trigger.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const active = requestId();
+      entry.path.textContent = active ? `In-memory run ${active}` : "Run a texture to download outputs";
+      entry.path.title = entry.path.textContent;
+      entries.forEach((other) => {
+        const shouldOpen = other === entry ? !entry.expanded : false;
+        other.expanded = shouldOpen;
+        applyMenuExpanded(other.menu, other.trigger, shouldOpen);
+      });
+    });
+
+    entry.choose.addEventListener("click", () => {
+      const active = requestId();
+      if (active) {
+        downloadZip(entry, active);
+      }
+    });
+    entry.open.addEventListener("click", () => {
+      const active = requestId();
+      if (active) {
+        downloadArtifact(active, "BaseColor.png");
+      }
+    });
+    entry.reset.addEventListener("click", () => {
+      const active = requestId();
+      if (active) {
+        downloadArtifact(active, "TexturePortalMaterial.json");
+      }
+    });
+  }
+
+  document.addEventListener("click", (ev) => {
+    if (!entries.some((entry) => entry.menu.contains(ev.target as Node))) {
+      entries.forEach((entry) => {
+        entry.expanded = false;
+        applyMenuExpanded(entry.menu, entry.trigger, false);
+      });
+    }
+  });
+};
+
+const downloadZip = (entry: OutputMenuEntry, requestId: string): void => {
+  const previousLabel = entry.choose.textContent ?? "ZIP";
+  entry.choose.disabled = true;
+  entry.choose.textContent = "Zipping";
+  entry.warning.textContent = "";
+  entry.warning.hidden = true;
+
+  void downloadArtifactZip(requestId)
+    .catch((error: unknown) => {
+      entry.warning.textContent = error instanceof Error ? error.message : String(error);
+      entry.warning.hidden = false;
+    })
+    .finally(() => {
+      entry.choose.disabled = false;
+      entry.choose.textContent = previousLabel;
+    });
+};

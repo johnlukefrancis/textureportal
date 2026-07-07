@@ -1,7 +1,7 @@
 // Path: app/src/toast/index.ts
 // Description: Toast UI helpers.
 
-import { listen } from "@tauri-apps/api/event";
+import { listenAppEvent } from "../platform/events";
 
 const toast = document.getElementById("toast-root");
 const message = document.getElementById("message");
@@ -36,6 +36,6 @@ function showToast(text: string) {
   }, SHOW_DURATION);
 }
 
-listen<string>("toast-message", (event) => {
+void listenAppEvent<string>("toast-message", (event) => {
   showToast(event.payload);
 });

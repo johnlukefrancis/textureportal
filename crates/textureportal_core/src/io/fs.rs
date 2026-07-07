@@ -8,6 +8,7 @@ use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use image::ImageReader;
 use image::{ColorType, ImageEncoder, ImageFormat};
 use rayon::prelude::*;
+use std::io::Cursor;
 
 use crate::core::color::{clamp01, linear_to_srgb, srgb_to_linear};
 use crate::core::image::{FloatImage, RgbImage};
@@ -87,6 +88,19 @@ pub fn load_rgb_linear_with_source(path: &Path) -> Result<LoadedRgbImage> {
     })
 }
 
+pub fn load_rgb_linear_from_memory(bytes: &[u8]) -> Result<LoadedRgbImage> {
+    let reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
+    let format = reader.format();
+    let decoded = reader.decode()?;
+    let source_png_rgb8 = format == Some(ImageFormat::Png) && decoded.color() == ColorType::Rgb8;
+    let rgb8 = decoded.to_rgb8();
+    let image = rgb8_to_linear(&rgb8);
+    Ok(LoadedRgbImage {
+        image,
+        source_png_rgb8,
+    })
+}
+
 pub fn save_rgb_srgb(path: &Path, image: &RgbImage) -> Result<()> {
     let data = encode_rgb_srgb(image);
     encode_png(
@@ -95,6 +109,42 @@ pub fn save_rgb_srgb(path: &Path, image: &RgbImage) -> Result<()> {
         image.width() as u32,
         image.height() as u32,
         ColorType::Rgb8,
+    )
+}
+
+pub fn encode_rgb_srgb_png(image: &RgbImage) -> Result<Vec<u8>> {
+    encode_png_to_memory(
+        &encode_rgb_srgb(image),
+        image.width() as u32,
+        image.height() as u32,
+        ColorType::Rgb8,
+    )
+}
+
+pub fn encode_rgb_linear_png(image: &RgbImage) -> Result<Vec<u8>> {
+    encode_png_to_memory(
+        &encode_rgb_linear(image),
+        image.width() as u32,
+        image.height() as u32,
+        ColorType::Rgb8,
+    )
+}
+
+pub fn encode_gray_linear_png(image: &FloatImage) -> Result<Vec<u8>> {
+    encode_png_to_memory(
+        &encode_gray_linear(image),
+        image.width() as u32,
+        image.height() as u32,
+        ColorType::L8,
+    )
+}
+
+pub fn encode_gray_linear16_png(image: &FloatImage) -> Result<Vec<u8>> {
+    encode_png_to_memory(
+        &encode_gray_linear16(image),
+        image.width() as u32,
+        image.height() as u32,
+        ColorType::L16,
     )
 }
 
@@ -152,6 +202,16 @@ fn encode_png(path: &Path, data: &[u8], width: u32, height: u32, color: ColorTyp
     let encoder = PngEncoder::new_with_quality(file, CompressionType::Fast, FilterType::NoFilter);
     encoder.write_image(data, width, height, color.into())?;
     Ok(())
+}
+
+fn encode_png_to_memory(data: &[u8], width: u32, height: u32, color: ColorType) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    {
+        let encoder =
+            PngEncoder::new_with_quality(&mut bytes, CompressionType::Fast, FilterType::NoFilter);
+        encoder.write_image(data, width, height, color.into())?;
+    }
+    Ok(bytes)
 }
 
 fn rgb8_to_linear(image: &image::RgbImage) -> RgbImage {

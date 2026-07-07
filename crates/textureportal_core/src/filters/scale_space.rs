@@ -49,13 +49,81 @@ impl<'a> WrappedScaleSpace<'a> {
         let (output, executed) = if let Some(scale) =
             multires_scale(sigma_px, self.input.width().min(self.input.height()))
         {
-            self.usage.record(op, ComputeBackend::Cpu);
-            (
-                multires_blur(self.input, sigma_px, scale),
-                ComputeBackend::Cpu,
-            )
+            if self.backend != ComputeBackend::Cpu {
+                if let Some(output) =
+                    crate::gpu::multires_blur_wrap_gpu(self.input, sigma_px, scale)
+                {
+                    self.usage.record(op, ComputeBackend::Gpu);
+                    (output, ComputeBackend::Gpu)
+                } else {
+                    self.usage.record(op, ComputeBackend::Cpu);
+                    (
+                        multires_blur(self.input, sigma_px, scale),
+                        ComputeBackend::Cpu,
+                    )
+                }
+            } else {
+                self.usage.record(op, ComputeBackend::Cpu);
+                (
+                    multires_blur(self.input, sigma_px, scale),
+                    ComputeBackend::Cpu,
+                )
+            }
         } else {
             let result = scale_blur(self.input, sigma_px, self.backend, op, self.usage);
+            (result, self.backend_for_direct(op))
+        };
+        self.cache.insert(
+            key,
+            CachedBlur {
+                output: output.clone(),
+                executed,
+            },
+        );
+        output
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub async fn blur_async(&mut self, sigma_px: f32, op: &str) -> FloatImage {
+        let sigma_px = sigma_px.max(0.25);
+        let key = blur_key(sigma_px);
+        if let Some(cached) = self.cache.get(&key) {
+            self.usage.record(op, cached.executed);
+            return cached.output.clone();
+        }
+
+        let (output, executed) = if let Some(scale) =
+            multires_scale(sigma_px, self.input.width().min(self.input.height()))
+        {
+            if self.backend != ComputeBackend::Cpu {
+                if let Some(output) =
+                    crate::gpu::multires_blur_wrap_gpu_async(self.input, sigma_px, scale).await
+                {
+                    self.usage.record(op, ComputeBackend::Gpu);
+                    (output, ComputeBackend::Gpu)
+                } else {
+                    self.usage.record(op, ComputeBackend::Cpu);
+                    (
+                        multires_blur(self.input, sigma_px, scale),
+                        ComputeBackend::Cpu,
+                    )
+                }
+            } else {
+                self.usage.record(op, ComputeBackend::Cpu);
+                (
+                    multires_blur(self.input, sigma_px, scale),
+                    ComputeBackend::Cpu,
+                )
+            }
+        } else {
+            let result = crate::filters::physical_blur::scale_blur_async(
+                self.input,
+                sigma_px,
+                self.backend,
+                op,
+                self.usage,
+            )
+            .await;
             (result, self.backend_for_direct(op))
         };
         self.cache.insert(
@@ -163,4 +231,42 @@ fn upsample_bilinear_wrap(input: &FloatImage, width: usize, height: usize) -> Fl
 
 fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t.clamp(0.0, 1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gpu_multires_blur_matches_cpu_reference_when_available() {
+        let input = FloatImage::from_fn(128, 128, |x, y| {
+            let xf = x as f32;
+            let yf = y as f32;
+            ((xf * 0.071).sin() * 0.35)
+                + ((yf * 0.047).cos() * 0.25)
+                + (((x * 13 + y * 17) % 29) as f32 / 29.0 * 0.1)
+        });
+        let sigma_px = 48.0;
+        let scale = 4;
+        let Some(gpu) = crate::gpu::multires_blur_wrap_gpu(&input, sigma_px, scale) else {
+            return;
+        };
+        let cpu = multires_blur(&input, sigma_px, scale);
+        let mut max_abs = 0.0f32;
+        let mut sum_abs = 0.0f32;
+        for (actual, expected) in gpu.data().iter().zip(cpu.data()) {
+            let delta = (actual - expected).abs();
+            max_abs = max_abs.max(delta);
+            sum_abs += delta;
+        }
+        let mean_abs = sum_abs / gpu.data().len() as f32;
+        assert!(
+            max_abs < 0.0005,
+            "max abs delta {max_abs} exceeded tolerance"
+        );
+        assert!(
+            mean_abs < 0.00005,
+            "mean abs delta {mean_abs} exceeded tolerance"
+        );
+    }
 }

@@ -5,11 +5,10 @@ import type {
   TileCheckerResultPayload,
   TileCheckerUrlCandidates,
 } from "../types";
-import { appendProtocolPath, buildProtocolBases } from "../../shared/protocol_urls";
+import { buildOutputUrlCandidates } from "../../platform/artifacts";
 
 const buildWebgpuBaseColorUrls = (requestId: string): string[] => {
-  const bases = buildProtocolBases("tp-out", requestId);
-  return appendProtocolPath(bases, "BaseColor.png");
+  return buildOutputUrlCandidates(requestId, "BaseColor.png");
 };
 
 export const buildTileCheckerUrls = (

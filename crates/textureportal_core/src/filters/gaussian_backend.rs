@@ -30,3 +30,24 @@ pub fn gaussian_blur_reported(
         executed: ComputeBackend::Cpu,
     }
 }
+
+#[cfg(target_arch = "wasm32")]
+pub async fn gaussian_blur_reported_async(
+    input: &FloatImage,
+    sigma: f32,
+    backend: ComputeBackend,
+) -> FilterResult<FloatImage> {
+    let backend = gpu::resolved_backend_async(backend).await;
+    if backend == ComputeBackend::Gpu {
+        if let Some(result) = gpu::gaussian_blur_wrap_gpu_async(input, sigma).await {
+            return FilterResult {
+                output: result,
+                executed: ComputeBackend::Gpu,
+            };
+        }
+    }
+    FilterResult {
+        output: gaussian_blur_wrap(input, sigma),
+        executed: ComputeBackend::Cpu,
+    }
+}

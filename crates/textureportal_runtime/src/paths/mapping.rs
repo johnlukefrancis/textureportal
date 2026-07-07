@@ -20,7 +20,7 @@ impl PathMapping {
             .or_else(|| env_with_legacy("TEXTUREPORTAL_OUTPUT_DIR", "TEXTUREFORGE_OUTPUT_DIR"));
         Self {
             win_root: env_with_legacy("TEXTUREPORTAL_WIN_PATH", "TEXTUREFORGE_WIN_PATH")
-                .unwrap_or_else(|| "C:\\code\\textureportal".to_string()),
+                .unwrap_or_else(|| "C:\\path\\to\\textureportal".to_string()),
             wsl_root: env_with_legacy("TEXTUREPORTAL_WSL_PATH", "TEXTUREFORGE_WSL_PATH"),
             wsl_distro: env_with_legacy("TEXTUREPORTAL_WSL_DISTRO", "TEXTUREFORGE_WSL_DISTRO")
                 .unwrap_or_else(|| "Ubuntu".to_string()),

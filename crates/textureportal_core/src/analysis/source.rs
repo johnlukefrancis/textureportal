@@ -11,6 +11,8 @@ use crate::config::options::{
 };
 use crate::config::profiles::{profile_values, PROFILE_CATALOG_VERSION};
 use crate::core::image::{FloatImage, RgbImage};
+#[cfg(target_arch = "wasm32")]
+use crate::derive::structure::chroma_edge_mask_with_backend_async;
 use crate::derive::structure::{chroma_edge_mask_with_backend, luminance};
 use crate::filters::backend_report::BackendUsage;
 use crate::filters::scale_space::WrappedScaleSpace;
@@ -46,6 +48,91 @@ pub fn analyze_source(
     let (min_i, max_i) = min_max(&illumination);
     let low_frequency_range = (max_i - min_i).max(0.0);
     let chroma_edge_mask = chroma_edge_mask_with_backend(base, backend, backend_usage);
+    let chroma_edge_mean = mean(&chroma_edge_mask);
+    let highlight_pct = pct_where(&lum, 0.92);
+
+    let mut warnings = Vec::new();
+    let mut assumptions = Vec::new();
+    let source_mode = match intent.source_mode {
+        SourceMode::Albedo => {
+            assumptions.push("declared_source_albedo".to_string());
+            EffectiveSourceMode::Albedo
+        }
+        SourceMode::LitCapture => {
+            assumptions.push("declared_source_lit_capture".to_string());
+            EffectiveSourceMode::LitCapture
+        }
+        SourceMode::Auto => {
+            let lit_score = low_frequency_range - chroma_edge_mean * 0.25;
+            if lit_score > 0.16 {
+                assumptions.push("auto_source_lit_capture_from_low_frequency_range".to_string());
+                EffectiveSourceMode::LitCapture
+            } else {
+                assumptions.push("auto_source_albedo_from_low_frequency_range".to_string());
+                EffectiveSourceMode::Albedo
+            }
+        }
+    };
+
+    let mut confidence = match source_mode {
+        EffectiveSourceMode::Albedo => 0.92 - (low_frequency_range * 0.5).min(0.35),
+        EffectiveSourceMode::LitCapture => 0.82 - (chroma_edge_mean * 0.55).min(0.3),
+    };
+    if highlight_pct > 1.0 {
+        confidence -= 0.12;
+        warnings.push("highlight_pixels_make_lit_capture_separation_less_certain".to_string());
+    }
+    if intent.source_mode == SourceMode::Auto {
+        confidence -= 0.08;
+    }
+    confidence = confidence.clamp(0.05, 1.0);
+    if confidence < 0.65 {
+        warnings.push("source_interpretation_low_confidence".to_string());
+    }
+
+    let base_color = match source_mode {
+        EffectiveSourceMode::Albedo => base.clone(),
+        EffectiveSourceMode::LitCapture => apply_illumination_separation(base, &illumination),
+    };
+    let broad_lighting_mask = match source_mode {
+        EffectiveSourceMode::Albedo => no_broad_lighting_mask(base.width(), base.height()),
+        EffectiveSourceMode::LitCapture => broad_lighting_artifact_mask(&lum, &illumination),
+    };
+
+    (
+        SourceAnalysis {
+            base_color,
+            luminance: lum,
+            chroma_edge_mask,
+            illumination,
+            broad_lighting_mask,
+            low_frequency_range,
+            chroma_edge_mean,
+            highlight_pct,
+            source_confidence: confidence,
+            assumptions,
+            warnings,
+        },
+        source_mode,
+    )
+}
+
+#[cfg(target_arch = "wasm32")]
+pub async fn analyze_source_async(
+    base: &RgbImage,
+    intent: &SurfaceIntent,
+    backend: ComputeBackend,
+    backend_usage: &mut BackendUsage,
+) -> (SourceAnalysis, EffectiveSourceMode) {
+    let lum = luminance(base);
+    let sigma = ((base.width().min(base.height()) as f32) * 0.25).max(1.0);
+    let mut scale_space = WrappedScaleSpace::new(&lum, backend, backend_usage);
+    let illumination = scale_space
+        .blur_async(sigma, "source.illumination_blur")
+        .await;
+    let (min_i, max_i) = min_max(&illumination);
+    let low_frequency_range = (max_i - min_i).max(0.0);
+    let chroma_edge_mask = chroma_edge_mask_with_backend_async(base, backend, backend_usage).await;
     let chroma_edge_mean = mean(&chroma_edge_mask);
     let highlight_pct = pct_where(&lum, 0.92);
 

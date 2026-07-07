@@ -13,7 +13,7 @@ use crate::derive::{ao, height, metallic, normal, quality, roughness, structure}
 use crate::filters::backend_report::BackendUsage;
 use crate::io::error::{Result, TexturePortalError};
 use crate::pack::orm::pack_orm;
-use std::time::Instant;
+use crate::time::Timer;
 
 pub struct DerivedMaps {
     pub base_color: RgbImage,
@@ -41,20 +41,20 @@ pub(crate) fn derive_maps_from_loaded(
     metallic_mask: Option<&FloatImage>,
     load_ms: u64,
 ) -> Result<DerivedMaps> {
-    let total_start = Instant::now();
+    let total_start = Timer::start();
     let intent = intent.sanitized();
     let requested_backend = intent.compute_backend;
     let mut backend_usage = BackendUsage::new(requested_backend);
 
-    let source_start = Instant::now();
+    let source_start = Timer::start();
     let (analysis, source_mode) =
         analyze_source(loaded_base, &intent, requested_backend, &mut backend_usage);
     let source_suitability =
         evaluate_source_suitability(loaded_base, &analysis, intent.tile_span_m);
-    let source_ms = source_start.elapsed().as_millis() as u64;
+    let source_ms = source_start.elapsed_ms();
     let mut effective_intent = resolve_effective_intent(&intent, &analysis, source_mode, false);
 
-    let structure_start = Instant::now();
+    let structure_start = Timer::start();
     let structure = structure::build_structure_model(
         &analysis.base_color,
         matches!(source_mode, crate::EffectiveSourceMode::Albedo).then_some(&analysis.luminance),
@@ -68,28 +68,28 @@ pub(crate) fn derive_maps_from_loaded(
         &source_suitability,
         matches!(source_mode, crate::EffectiveSourceMode::LitCapture),
     );
-    let structure_ms = structure_start.elapsed().as_millis() as u64;
+    let structure_ms = structure_start.elapsed_ms();
     apply_backend_usage(&mut effective_intent, &backend_usage);
 
-    let height_start = Instant::now();
+    let height_start = Timer::start();
     let height_map = height::height_from_relative_structure(&structure.relative_height);
-    let height_ms = height_start.elapsed().as_millis() as u64;
+    let height_ms = height_start.elapsed_ms();
 
-    let normal_start = Instant::now();
+    let normal_start = Timer::start();
     let normal_map =
         normal::normal_from_physical_slopes(&structure.normal_slope_x, &structure.normal_slope_y);
-    let normal_ms = normal_start.elapsed().as_millis() as u64;
+    let normal_ms = normal_start.elapsed_ms();
 
-    let ao_start = Instant::now();
+    let ao_start = Timer::start();
     let ao_map = ao::ao_from_physical_height(
         &structure.ao_height_m,
         structure.pixel_spacing_x_m,
         structure.pixel_spacing_y_m,
         intent.ao_distance_m,
     );
-    let ao_ms = ao_start.elapsed().as_millis() as u64;
+    let ao_ms = ao_start.elapsed_ms();
 
-    let roughness_start = Instant::now();
+    let roughness_start = Timer::start();
     let roughness_response_radius_m = (intent.tile_span_m.x_m.min(intent.tile_span_m.y_m) * 0.006)
         .max(structure.pixel_spacing_x_m.min(structure.pixel_spacing_y_m) * 2.0);
     let roughness_map = roughness::roughness_from_microsurface_physical_with_confidence(
@@ -100,22 +100,22 @@ pub(crate) fn derive_maps_from_loaded(
         structure.pixel_spacing_y_m,
         source_suitability.map_confidence("Roughness"),
     );
-    let roughness_ms = roughness_start.elapsed().as_millis() as u64;
+    let roughness_ms = roughness_start.elapsed_ms();
 
-    let metallic_start = Instant::now();
+    let metallic_start = Timer::start();
     let metallic_map = metallic::metallic_from_semantics(
         analysis.base_color.width(),
         analysis.base_color.height(),
         intent.material_semantics,
         metallic_mask,
     )?;
-    let metallic_ms = metallic_start.elapsed().as_millis() as u64;
+    let metallic_ms = metallic_start.elapsed_ms();
 
-    let pack_start = Instant::now();
+    let pack_start = Timer::start();
     let orm_map = pack_orm(&ao_map, &roughness_map, &metallic_map)?;
-    let pack_ms = pack_start.elapsed().as_millis() as u64;
+    let pack_ms = pack_start.elapsed_ms();
 
-    let quality_start = Instant::now();
+    let quality_start = Timer::start();
     let quality = quality::evaluate_quality(quality::QualityInputs {
         base_color: &analysis.base_color,
         height: &height_map,
@@ -126,7 +126,7 @@ pub(crate) fn derive_maps_from_loaded(
         orm: &orm_map,
         effective_intent: &effective_intent,
     });
-    let quality_ms = quality_start.elapsed().as_millis() as u64;
+    let quality_ms = quality_start.elapsed_ms();
     if quality.verdict == QualityVerdict::Fail {
         return Err(TexturePortalError::InvalidInput(format!(
             "material quality gate failed: {}",
@@ -173,7 +173,157 @@ pub(crate) fn derive_maps_from_loaded(
             save_height_ms: 0,
             save_metadata_ms: 0,
             save_wall_ms: 0,
-            total_ms: total_start.elapsed().as_millis() as u64,
+            total_ms: total_start.elapsed_ms(),
+        },
+    })
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) async fn derive_maps_from_loaded_async(
+    loaded_base: &RgbImage,
+    intent: &SurfaceIntent,
+    metallic_mask: Option<&FloatImage>,
+    load_ms: u64,
+) -> Result<DerivedMaps> {
+    let total_start = Timer::start();
+    let intent = intent.sanitized();
+    let requested_backend = intent.compute_backend;
+    let mut backend_usage = BackendUsage::new(requested_backend);
+
+    let source_start = Timer::start();
+    let (analysis, source_mode) = crate::analysis::source::analyze_source_async(
+        loaded_base,
+        &intent,
+        requested_backend,
+        &mut backend_usage,
+    )
+    .await;
+    let source_suitability =
+        evaluate_source_suitability(loaded_base, &analysis, intent.tile_span_m);
+    let source_ms = source_start.elapsed_ms();
+    let mut effective_intent = resolve_effective_intent(&intent, &analysis, source_mode, false);
+
+    let structure_start = Timer::start();
+    let structure = structure::build_structure_model_async(
+        &analysis.base_color,
+        matches!(source_mode, crate::EffectiveSourceMode::Albedo).then_some(&analysis.luminance),
+        Some(&analysis.chroma_edge_mask),
+        Some(&analysis.broad_lighting_mask),
+        intent.tile_span_m,
+        intent.relief_amplitude_m,
+        effective_intent.structure_polarity,
+        requested_backend,
+        &mut backend_usage,
+        &source_suitability,
+        matches!(source_mode, crate::EffectiveSourceMode::LitCapture),
+    )
+    .await;
+    let structure_ms = structure_start.elapsed_ms();
+    apply_backend_usage(&mut effective_intent, &backend_usage);
+
+    let height_start = Timer::start();
+    let height_map = height::height_from_relative_structure(&structure.relative_height);
+    let height_ms = height_start.elapsed_ms();
+
+    let normal_start = Timer::start();
+    let normal_map =
+        normal::normal_from_physical_slopes(&structure.normal_slope_x, &structure.normal_slope_y);
+    let normal_ms = normal_start.elapsed_ms();
+
+    let ao_start = Timer::start();
+    let ao_map = ao::ao_from_physical_height(
+        &structure.ao_height_m,
+        structure.pixel_spacing_x_m,
+        structure.pixel_spacing_y_m,
+        intent.ao_distance_m,
+    );
+    let ao_ms = ao_start.elapsed_ms();
+
+    let roughness_start = Timer::start();
+    let roughness_response_radius_m = (intent.tile_span_m.x_m.min(intent.tile_span_m.y_m) * 0.006)
+        .max(structure.pixel_spacing_x_m.min(structure.pixel_spacing_y_m) * 2.0);
+    let roughness_map = roughness::roughness_from_microsurface_physical_with_confidence(
+        &structure.microsurface,
+        intent.roughness_prior,
+        roughness_response_radius_m,
+        structure.pixel_spacing_x_m,
+        structure.pixel_spacing_y_m,
+        source_suitability.map_confidence("Roughness"),
+    );
+    let roughness_ms = roughness_start.elapsed_ms();
+
+    let metallic_start = Timer::start();
+    let metallic_map = metallic::metallic_from_semantics(
+        analysis.base_color.width(),
+        analysis.base_color.height(),
+        intent.material_semantics,
+        metallic_mask,
+    )?;
+    let metallic_ms = metallic_start.elapsed_ms();
+
+    let pack_start = Timer::start();
+    let orm_map = pack_orm(&ao_map, &roughness_map, &metallic_map)?;
+    let pack_ms = pack_start.elapsed_ms();
+
+    let quality_start = Timer::start();
+    let quality = quality::evaluate_quality(quality::QualityInputs {
+        base_color: &analysis.base_color,
+        height: &height_map,
+        normal: &normal_map,
+        ao: &ao_map,
+        roughness: &roughness_map,
+        metallic: &metallic_map,
+        orm: &orm_map,
+        effective_intent: &effective_intent,
+    });
+    let quality_ms = quality_start.elapsed_ms();
+    if quality.verdict == QualityVerdict::Fail {
+        return Err(TexturePortalError::InvalidInput(format!(
+            "material quality gate failed: {}",
+            quality
+                .issues
+                .iter()
+                .filter(|issue| issue.severity == crate::QualitySeverity::Fail)
+                .map(|issue| issue.code.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        )));
+    }
+
+    Ok(DerivedMaps {
+        base_color: analysis.base_color,
+        height: height_map,
+        normal: normal_map,
+        ao: ao_map,
+        roughness: roughness_map,
+        metallic: metallic_map,
+        orm: orm_map,
+        effective_intent,
+        quality,
+        source_suitability,
+        detail_fidelity: structure.detail_fidelity,
+        base_color_preserved: matches!(source_mode, crate::EffectiveSourceMode::Albedo),
+        timings: DeriveTimings {
+            load_ms,
+            source_ms,
+            structure_ms,
+            height_ms,
+            normal_ms,
+            ao_ms,
+            roughness_ms,
+            metallic_ms,
+            quality_ms,
+            pack_ms,
+            save_base_ms: 0,
+            save_normal_ms: 0,
+            save_ao_ms: 0,
+            save_roughness_ms: 0,
+            save_metallic_ms: 0,
+            save_orm_ms: 0,
+            save_height_ms: 0,
+            save_metadata_ms: 0,
+            save_wall_ms: 0,
+            total_ms: total_start.elapsed_ms(),
         },
     })
 }

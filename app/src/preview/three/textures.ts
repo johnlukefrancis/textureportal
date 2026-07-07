@@ -4,7 +4,7 @@
 import * as THREE from "three";
 
 import type { TextureUrlCandidates } from "../types/texture_urls";
-import { appendProtocolPath, buildProtocolBases } from "../../shared/protocol_urls";
+import { buildOutputUrlCandidates } from "../../platform/artifacts";
 
 export type PreviewTextures = {
   baseColor: THREE.Texture;
@@ -12,6 +12,8 @@ export type PreviewTextures = {
   orm: THREE.Texture;
   height: THREE.Texture;
 };
+
+const PLACEHOLDER_URL = `${import.meta.env.BASE_URL}textures/preview_placeholder.png`;
 
 const configureTexture = (
   texture: THREE.Texture,
@@ -30,8 +32,7 @@ const loadTexture = (loader: THREE.TextureLoader, url: string): Promise<THREE.Te
   new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
 
 const buildCandidateUrls = (requestId: string, fileName: string): string[] => {
-  const bases = buildProtocolBases("tp-out", requestId);
-  return appendProtocolPath(bases, fileName);
+  return buildOutputUrlCandidates(requestId, fileName);
 };
 
 const loadTextureWithFallback = async (
@@ -76,10 +77,10 @@ export const loadPreviewTextures = async (
 };
 
 export const createPlaceholderUrls = (): TextureUrlCandidates => ({
-  baseColor: ["/textures/preview_placeholder.png"],
-  normal: ["/textures/preview_placeholder.png"],
-  orm: ["/textures/preview_placeholder.png"],
-  height: ["/textures/preview_placeholder.png"],
+  baseColor: [PLACEHOLDER_URL],
+  normal: [PLACEHOLDER_URL],
+  orm: [PLACEHOLDER_URL],
+  height: [PLACEHOLDER_URL],
 });
 
 export const loadPlaceholderBaseColor = async (

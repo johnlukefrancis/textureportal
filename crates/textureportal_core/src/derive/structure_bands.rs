@@ -106,6 +106,71 @@ pub fn build_physical_structure_model(
     }
 }
 
+#[cfg(target_arch = "wasm32")]
+pub async fn build_physical_structure_model_async(
+    lum: &FloatImage,
+    chroma_mask: &FloatImage,
+    lighting_mask: &FloatImage,
+    tile_span: PhysicalTileSpan,
+    relief_amplitude_m: f32,
+    polarity: EffectiveStructurePolarity,
+    backend: ComputeBackend,
+    backend_usage: &mut BackendUsage,
+    suitability: &SourceSuitabilityReport,
+    lit_capture: bool,
+) -> PhysicalStructureModel {
+    let pixel_spacing_x_m = tile_span.x_m / lum.width().max(1) as f32;
+    let pixel_spacing_y_m = tile_span.y_m / lum.height().max(1) as f32;
+    let min_pixel_m = pixel_spacing_x_m.min(pixel_spacing_y_m).max(1e-7);
+    let specs = band_specs(tile_span, min_pixel_m);
+    let mut scale_space = WrappedScaleSpace::new(lum, backend, backend_usage);
+    let mut bands = Vec::with_capacity(specs.len());
+    for spec in &specs {
+        bands.push(
+            build_band_async(
+                spec,
+                lum,
+                chroma_mask,
+                lighting_mask,
+                &mut scale_space,
+                min_pixel_m,
+                relief_amplitude_m,
+                polarity,
+                suitability,
+                lit_capture,
+                pixel_spacing_x_m,
+                pixel_spacing_y_m,
+            )
+            .await,
+        );
+    }
+
+    let relative_height = combine_height(lum.width(), lum.height(), &bands);
+    let normal_height_m = combine_normal_height(lum.width(), lum.height(), &bands);
+    let normal_slope_x = combine_slopes(lum.width(), lum.height(), &bands, true);
+    let normal_slope_y = combine_slopes(lum.width(), lum.height(), &bands, false);
+    let ao_height_m = combine_ao_height(lum.width(), lum.height(), &bands);
+    let microsurface = combine_microsurface(lum.width(), lum.height(), &bands);
+    let detail_fidelity = DetailFidelityRecord {
+        status: "evaluated".to_string(),
+        normal_map_confidence: suitability.map_confidence("Normal"),
+        height_map_confidence: suitability.map_confidence("Height"),
+        ao_map_confidence: suitability.map_confidence("AO"),
+        roughness_map_confidence: suitability.map_confidence("Roughness"),
+        bands: bands.into_iter().map(|band| band.record).collect(),
+    };
+
+    PhysicalStructureModel {
+        relative_height,
+        normal_height_m,
+        normal_slope_x,
+        normal_slope_y,
+        ao_height_m,
+        microsurface,
+        detail_fidelity,
+    }
+}
+
 fn band_specs(tile_span: PhysicalTileSpan, min_pixel_m: f32) -> Vec<BandSpec> {
     let tile_min_m = tile_span.x_m.min(tile_span.y_m).max(min_pixel_m);
     let micro_min = (tile_min_m * 0.006).max(min_pixel_m * 3.0);
@@ -155,6 +220,35 @@ fn build_band(
         min_pixel_m,
         spec.name,
     );
+    finish_band(
+        spec,
+        lum,
+        chroma_mask,
+        lighting_mask,
+        raw,
+        relief_amplitude_m,
+        polarity,
+        suitability,
+        lit_capture,
+        pixel_spacing_x_m,
+        pixel_spacing_y_m,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn finish_band(
+    spec: &BandSpec,
+    lum: &FloatImage,
+    chroma_mask: &FloatImage,
+    lighting_mask: &FloatImage,
+    raw: FloatImage,
+    relief_amplitude_m: f32,
+    polarity: EffectiveStructurePolarity,
+    suitability: &SourceSuitabilityReport,
+    lit_capture: bool,
+    pixel_spacing_x_m: f32,
+    pixel_spacing_y_m: f32,
+) -> BandOutput {
     let probe_relative = normalize_signed(&raw, polarity);
     let evidence_relief_amplitude_m = relief_amplitude_m.max(0.02);
     let probe_height_m = FloatImage::from_par_fn(lum.width(), lum.height(), |x, y| {
@@ -226,6 +320,47 @@ fn build_band(
         microsurface_factor: microsurface_factor(spec.name, lit_capture),
         record,
     }
+}
+
+#[cfg(target_arch = "wasm32")]
+#[allow(clippy::too_many_arguments)]
+async fn build_band_async(
+    spec: &BandSpec,
+    lum: &FloatImage,
+    chroma_mask: &FloatImage,
+    lighting_mask: &FloatImage,
+    scale_space: &mut WrappedScaleSpace<'_>,
+    min_pixel_m: f32,
+    relief_amplitude_m: f32,
+    polarity: EffectiveStructurePolarity,
+    suitability: &SourceSuitabilityReport,
+    lit_capture: bool,
+    pixel_spacing_x_m: f32,
+    pixel_spacing_y_m: f32,
+) -> BandOutput {
+    let raw = crate::derive::structure_band_math::bandpass_async(
+        scale_space,
+        lum.width(),
+        lum.height(),
+        spec.min_wavelength_m,
+        spec.max_wavelength_m,
+        min_pixel_m,
+        spec.name,
+    )
+    .await;
+    finish_band(
+        spec,
+        lum,
+        chroma_mask,
+        lighting_mask,
+        raw,
+        relief_amplitude_m,
+        polarity,
+        suitability,
+        lit_capture,
+        pixel_spacing_x_m,
+        pixel_spacing_y_m,
+    )
 }
 
 fn microsurface_factor(name: &str, lit_capture: bool) -> f32 {

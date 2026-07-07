@@ -1,14 +1,14 @@
 // Path: app/src/tile_checker/core/apply.ts
 // Description: Apply tile checker results to UI.
 
-import { invoke } from "@tauri-apps/api/core";
 import { createLogger } from "../../obs/log";
+import { analyzeTileability } from "../../platform/derive";
 
 import { canApplyLatest } from "./event_state";
 import { buildTileCheckerUrls } from "./urls";
 import { setTileabilityReport } from "./runtime";
 import type { TileCheckerRuntime } from "./runtime";
-import type { TileCheckerResultPayload, TileabilityReport } from "../types";
+import type { TileCheckerResultPayload } from "../types";
 
 const logger = createLogger("ui.tile_checker");
 
@@ -51,9 +51,7 @@ const requestTileabilityScore = async (
   token: number,
 ) => {
   try {
-    const report = await invoke<TileabilityReport>("analyze_tileability", {
-      requestId,
-    });
+    const report = await analyzeTileability(requestId);
     if (token !== runtime.loadToken || requestId !== runtime.eventState.activeRequestId) {
       return;
     }

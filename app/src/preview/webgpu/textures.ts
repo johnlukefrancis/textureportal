@@ -2,7 +2,7 @@
 // Description: WebGPU texture upload helpers.
 
 import type { TextureUrlCandidates } from "../types/texture_urls";
-import { appendProtocolPath, buildProtocolBases } from "../../shared/protocol_urls";
+import { buildOutputUrlCandidates } from "../../platform/artifacts";
 
 export type WebgpuPreviewTextures = {
   baseColor: GPUTexture;
@@ -11,7 +11,7 @@ export type WebgpuPreviewTextures = {
   height: GPUTexture;
 };
 
-const PLACEHOLDER_URL = "/textures/preview_placeholder.png";
+const PLACEHOLDER_URL = `${import.meta.env.BASE_URL}textures/preview_placeholder.png`;
 
 const createSolidTexture = (
   device: GPUDevice,
@@ -158,8 +158,7 @@ export const loadPreviewTextures = async (
 };
 
 export const buildPreviewTextureUrls = (requestId: string): TextureUrlCandidates => {
-  const bases = buildProtocolBases("tp-out", requestId);
-  const mapUrls = (fileName: string) => appendProtocolPath(bases, fileName);
+  const mapUrls = (fileName: string) => buildOutputUrlCandidates(requestId, fileName);
   return {
     baseColor: mapUrls("BaseColor.png"),
     normal: mapUrls("Normal.png"),

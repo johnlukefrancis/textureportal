@@ -1,8 +1,8 @@
 // Path: app/src/preview/core/preview_listeners.ts
 // Description: Preview event listeners wiring.
 
-import { listen } from "@tauri-apps/api/event";
 import { createLogger } from "../../obs/log";
+import { listenAppEvent } from "../../platform/events";
 
 import { maybeApplyLatest } from "./preview_apply";
 import { handleResultEvent, handleStatusEvent } from "./preview_event_state";
@@ -30,7 +30,7 @@ const handleResult = (runtime: PreviewRuntime, payload: ResultPayload) => {
 };
 
 export const setupPreviewListeners = (runtime: PreviewRuntime) => {
-  listen<StatusPayload>("textureportal-status", (event) => {
+  void listenAppEvent<StatusPayload>("textureportal-status", (event) => {
     const payload = event.payload;
     if (!payload) {
       return;
@@ -38,7 +38,7 @@ export const setupPreviewListeners = (runtime: PreviewRuntime) => {
     handleStatus(runtime, payload);
   });
 
-  listen<ResultPayload>("textureportal-result", (event) => {
+  void listenAppEvent<ResultPayload>("textureportal-result", (event) => {
     const payload = event.payload;
     if (!payload) {
       return;

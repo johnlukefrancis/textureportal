@@ -1,9 +1,8 @@
 // Path: app/src/state/run_state.ts
 // Description: Run state store for active requests.
 
-import { listen } from "@tauri-apps/api/event";
-
 import type { PathDebugPayload, SavePayload } from "../gen/textureportal_contract";
+import { listenAppEvent } from "../platform/events";
 import type { ResultPayload, StatusPayload } from "../preview/types/types";
 
 type RunState = {
@@ -26,13 +25,13 @@ const state: RunState = {
 
 export const getRunState = (): RunState => state;
 
-listen<StatusPayload>("textureportal-status", (event) => {
+void listenAppEvent<StatusPayload>("textureportal-status", (event) => {
   if (event.payload) {
     state.status = event.payload;
   }
 });
 
-listen<ResultPayload>("textureportal-result", (event) => {
+void listenAppEvent<ResultPayload>("textureportal-result", (event) => {
   if (event.payload) {
     state.result = event.payload;
     const requestId = event.payload.request_id;
@@ -42,13 +41,13 @@ listen<ResultPayload>("textureportal-result", (event) => {
   }
 });
 
-listen<PathDebugPayload>("textureportal-path-debug", (event) => {
+void listenAppEvent<PathDebugPayload>("textureportal-path-debug", (event) => {
   if (event.payload) {
     state.pathDebug = event.payload;
   }
 });
 
-listen<SavePayload>("textureportal-save", (event) => {
+void listenAppEvent<SavePayload>("textureportal-save", (event) => {
   if (!event.payload) {
     return;
   }

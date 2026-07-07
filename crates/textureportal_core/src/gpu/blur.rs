@@ -8,6 +8,12 @@ use bytemuck::{cast_slice, Pod, Zeroable};
 
 use super::blur_shader::WORKGROUP_SIZE;
 use super::context::GpuContext;
+use super::image_buffer::{create_storage_image, upload_float_image, GpuFloatImage};
+
+#[cfg(not(target_arch = "wasm32"))]
+use super::image_buffer::read_float_image;
+#[cfg(target_arch = "wasm32")]
+use super::image_buffer::read_float_image_async;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -18,51 +24,19 @@ struct BlurParams {
     kernel_len: u32,
 }
 
-pub fn gaussian_blur(
+pub(crate) fn gaussian_blur_image(
     ctx: &GpuContext,
-    input: &FloatImage,
+    input: &GpuFloatImage,
     sigma: f32,
-) -> Result<FloatImage, String> {
-    let width = input.width() as u32;
-    let height = input.height() as u32;
+) -> Result<GpuFloatImage, String> {
     let kernel = gaussian_kernel_1d(sigma);
     let kernel_len = kernel.len() as u32;
     let radius = (kernel_len as i32 - 1) / 2;
-    if width == 0 || height == 0 {
-        return Err("empty image".into());
-    }
-
     let device = ctx.device();
     let queue = ctx.queue();
 
-    let input_bytes = cast_slice(input.data());
-    let buffer_size = std::mem::size_of_val(input.data()) as u64;
-
-    let input_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("blur-input"),
-        size: buffer_size,
-        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    queue.write_buffer(&input_buffer, 0, input_bytes);
-
-    let temp_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("blur-temp"),
-        size: buffer_size,
-        usage: wgpu::BufferUsages::STORAGE
-            | wgpu::BufferUsages::COPY_SRC
-            | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-
-    let output_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("blur-output"),
-        size: buffer_size,
-        usage: wgpu::BufferUsages::STORAGE
-            | wgpu::BufferUsages::COPY_SRC
-            | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
+    let temp = create_storage_image(ctx, input.width, input.height, "blur-temp")?;
+    let output = create_storage_image(ctx, input.width, input.height, "blur-output")?;
 
     let kernel_buffer = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("blur-kernel"),
@@ -73,8 +47,8 @@ pub fn gaussian_blur(
     queue.write_buffer(&kernel_buffer, 0, cast_slice(&kernel));
 
     let params = BlurParams {
-        width,
-        height,
+        width: input.width,
+        height: input.height,
         radius: radius as u32,
         kernel_len,
     };
@@ -92,11 +66,11 @@ pub fn gaussian_blur(
         entries: &[
             wgpu::BindGroupEntry {
                 binding: 0,
-                resource: input_buffer.as_entire_binding(),
+                resource: input.buffer.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 1,
-                resource: temp_buffer.as_entire_binding(),
+                resource: temp.buffer.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 2,
@@ -115,11 +89,11 @@ pub fn gaussian_blur(
         entries: &[
             wgpu::BindGroupEntry {
                 binding: 0,
-                resource: temp_buffer.as_entire_binding(),
+                resource: temp.buffer.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 1,
-                resource: output_buffer.as_entire_binding(),
+                resource: output.buffer.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 2,
@@ -136,8 +110,8 @@ pub fn gaussian_blur(
         label: Some("blur-encoder"),
     });
 
-    let groups_x = width.div_ceil(WORKGROUP_SIZE);
-    let groups_y = height.div_ceil(WORKGROUP_SIZE);
+    let groups_x = input.width.div_ceil(WORKGROUP_SIZE);
+    let groups_y = input.height.div_ceil(WORKGROUP_SIZE);
 
     {
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
@@ -159,29 +133,28 @@ pub fn gaussian_blur(
         pass.dispatch_workgroups(groups_x, groups_y, 1);
     }
 
-    let readback = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("blur-readback"),
-        size: buffer_size,
-        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    encoder.copy_buffer_to_buffer(&output_buffer, 0, &readback, 0, buffer_size);
-
     queue.submit(Some(encoder.finish()));
+    Ok(output)
+}
 
-    let slice = readback.slice(..);
-    let (tx, rx) = std::sync::mpsc::channel();
-    slice.map_async(wgpu::MapMode::Read, move |res| {
-        let _ = tx.send(res);
-    });
-    device.poll(wgpu::Maintain::Wait);
-    rx.recv()
-        .map_err(|_| "map failed")?
-        .map_err(|_| "map failed")?;
-    let data = slice.get_mapped_range();
-    let result = cast_slice(&data).to_vec();
-    drop(data);
-    readback.unmap();
+#[cfg(not(target_arch = "wasm32"))]
+pub fn gaussian_blur(
+    ctx: &GpuContext,
+    input: &FloatImage,
+    sigma: f32,
+) -> Result<FloatImage, String> {
+    let input = upload_float_image(ctx, input, "blur-input")?;
+    let output = gaussian_blur_image(ctx, &input, sigma)?;
+    read_float_image(ctx, &output, "blur-readback")
+}
 
-    FloatImage::from_vec(width as usize, height as usize, result).map_err(|err| err.to_string())
+#[cfg(target_arch = "wasm32")]
+pub async fn gaussian_blur_async(
+    ctx: &GpuContext,
+    input: &FloatImage,
+    sigma: f32,
+) -> Result<FloatImage, String> {
+    let input = upload_float_image(ctx, input, "blur-input")?;
+    let output = gaussian_blur_image(ctx, &input, sigma)?;
+    read_float_image_async(ctx, &output, "blur-readback").await
 }

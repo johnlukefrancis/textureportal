@@ -1,8 +1,10 @@
 // Path: app/src/obs/log.ts
 // Description: Frontend logging API. Creates structured loggers that dispatch to the backend run log.
 
-import { invoke } from "@tauri-apps/api/core";
-import type { AppLogLevel, AppLogRequest } from "../gen/textureportal_contract";
+import type { AppLogEntry, AppLogLevel, AppLogRequest } from "../gen/textureportal_contract";
+import { emitAppEvent } from "../platform/events";
+import { isTauriRuntime } from "../platform/runtime";
+import { invokeTauri } from "../platform/tauri";
 
 export type LoggerOptions = {
   request_id?: string;
@@ -27,6 +29,8 @@ const serializeFields = (fields: Record<string, unknown> | undefined): string | 
   }
 };
 
+let browserSeq = 0;
+
 const dispatch = (
   level: AppLogLevel,
   target: string,
@@ -42,7 +46,24 @@ const dispatch = (
     span_id: null,
     fields_json: serializeFields(fields),
   };
-  invoke("obs_log_frontend", { request }).catch(() => {
+  if (!isTauriRuntime()) {
+    const entry: AppLogEntry = {
+      seq: browserSeq,
+      timestamp_ms: Date.now(),
+      level,
+      source: "ui",
+      target,
+      message,
+      request_id: requestId,
+      span_id: null,
+      fields_json: request.fields_json,
+    };
+    browserSeq += 1;
+    emitAppEvent<AppLogEntry>("textureportal-log", entry);
+    return;
+  }
+
+  invokeTauri("obs_log_frontend", { request }).catch(() => {
     // Fire-and-forget. Silently swallow to avoid log-caused crashes.
   });
 };

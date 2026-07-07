@@ -7,7 +7,11 @@ use crate::core::image::{FloatImage, RgbImage};
 use crate::derive::quality::{self, QualityInputs};
 use crate::io::error::{Result, TexturePortalError};
 use crate::pipeline::api::OutputPaths;
-use crate::pipeline::decoded_artifacts::decode_saved_artifacts;
+use crate::pipeline::decoded_artifacts::{
+    decode_encoded_artifacts, decode_saved_artifacts, DecodedArtifacts,
+};
+
+pub use crate::pipeline::decoded_artifacts::EncodedArtifactSet;
 
 pub struct SavedArtifactExpectations<'a> {
     pub base_color: &'a RgbImage,
@@ -25,7 +29,21 @@ pub fn validate_saved_artifacts(
     expected: SavedArtifactExpectations<'_>,
 ) -> Result<DeriveQuality> {
     let decoded = decode_saved_artifacts(paths)?;
+    validate_decoded_artifacts(&decoded, expected)
+}
 
+pub fn validate_encoded_artifacts(
+    encoded: EncodedArtifactSet<'_>,
+    expected: SavedArtifactExpectations<'_>,
+) -> Result<DeriveQuality> {
+    let decoded = decode_encoded_artifacts(encoded)?;
+    validate_decoded_artifacts(&decoded, expected)
+}
+
+fn validate_decoded_artifacts(
+    decoded: &DecodedArtifacts,
+    expected: SavedArtifactExpectations<'_>,
+) -> Result<DeriveQuality> {
     compare_rgb(
         "BaseColor.png",
         &decoded.base_color_linear,

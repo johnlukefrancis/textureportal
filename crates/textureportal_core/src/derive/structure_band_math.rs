@@ -22,6 +22,27 @@ pub(super) fn bandpass(
     FloatImage::from_par_fn(width, height, |x, y| small.get(x, y) - large.get(x, y))
 }
 
+#[cfg(target_arch = "wasm32")]
+pub(super) async fn bandpass_async(
+    scale_space: &mut WrappedScaleSpace<'_>,
+    width: usize,
+    height: usize,
+    min_wavelength_m: f32,
+    max_wavelength_m: f32,
+    min_pixel_m: f32,
+    name: &str,
+) -> FloatImage {
+    let small_sigma = (min_wavelength_m / min_pixel_m / 2.5).max(0.25);
+    let large_sigma = (max_wavelength_m / min_pixel_m / 2.5).max(small_sigma + 0.25);
+    let small = scale_space
+        .blur_async(small_sigma, &format!("structure.{name}.small"))
+        .await;
+    let large = scale_space
+        .blur_async(large_sigma, &format!("structure.{name}.large"))
+        .await;
+    FloatImage::from_par_fn(width, height, |x, y| small.get(x, y) - large.get(x, y))
+}
+
 pub(super) fn slopes(height_m: &FloatImage, px: f32, py: f32) -> (FloatImage, FloatImage) {
     let slope_x = FloatImage::from_par_fn(height_m.width(), height_m.height(), |x, y| {
         let left = height_m.get(wrap_index(x as isize - 1, height_m.width()), y);

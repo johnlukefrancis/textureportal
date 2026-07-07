@@ -7,17 +7,24 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:web": "node scripts/web/build_wasm.mjs && tsc && vite build --base=/",
+    "build:wasm": "node scripts/web/build_wasm.mjs",
     "build:cli-bundle": "node scripts/packaging/prepare_cli_external_bin.mjs",
     "package:cli": "node scripts/packaging/package_cli_release.mjs",
     "lint": "eslint \"app/src/**/*.ts\"",
     "preview": "vite preview",
+    "preview:web": "vite preview --host 127.0.0.1 --port 4174 --strictPort --base /",
     "icons": "node scripts/icons/generate_icons.mjs",
+    "docs:check": "node scripts/docs/check_docs.mjs",
+    "docs:guide": "node scripts/docs/generate_guide.mjs",
+    "time": "node scripts/environment/current_time.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
     "tauri:build": "tauri build --config src-tauri/tauri.bundle.conf.json"
   },
   "dependencies": {
     "@tauri-apps/api": "2.9.1",
+    "fflate": "^0.8.3",
     "three": "^0.182.0"
   },
   "devDependencies": {

@@ -10,8 +10,9 @@ use textureportal_core::pipeline::artifacts::{
 };
 use textureportal_core::pipeline::pipeline::derive_maps_from_base;
 use textureportal_core::{
-    derive_pbr_maps, ComputeBackend, ExplicitMetallicMask, MaterialMetadataSidecar,
-    MaterialSemantics, QualityVerdict, SurfaceIntent, MATERIAL_FIDELITY_BENCHMARK_VERSION,
+    derive_pbr_maps, derive_pbr_maps_memory, ComputeBackend, ExplicitMetallicMask,
+    MaterialMetadataSidecar, MaterialSemantics, QualityVerdict, SurfaceIntent,
+    MATERIAL_FIDELITY_BENCHMARK_VERSION,
 };
 
 fn unique_temp_dir(label: &str) -> PathBuf {
@@ -123,6 +124,70 @@ fn derive_pbr_maps_writes_outputs() {
         .iter()
         .copied()
         .fold(f32::NEG_INFINITY, f32::max);
+    assert!((height_stats.channels[0].min - decoded_min).abs() <= 1.0 / 65535.0);
+    assert!((height_stats.channels[0].max - decoded_max).abs() <= 1.0 / 65535.0);
+
+    let _ = fs::remove_dir_all(&temp_dir);
+}
+
+#[test]
+fn memory_pbr_maps_metadata_uses_decoded_artifact_stats() {
+    let temp_dir = unique_temp_dir("memory");
+    fs::create_dir_all(&temp_dir).expect("create temp dir");
+
+    let input_path = temp_dir.join("input.png");
+    let img = image::RgbImage::from_fn(8, 6, |x, y| {
+        let v = ((x * 11 + y * 17) % 251) as u8;
+        image::Rgb([v, 220_u8.saturating_sub(v / 2), v / 3])
+    });
+    img.save(&input_path).expect("save input");
+    let input_bytes = fs::read(&input_path).expect("read input");
+    let intent = SurfaceIntent {
+        compute_backend: ComputeBackend::Cpu,
+        ..Default::default()
+    };
+
+    let output =
+        derive_pbr_maps_memory("input.png", &input_bytes, intent).expect("derive memory maps");
+    let metadata_artifact = output
+        .artifacts
+        .iter()
+        .find(|artifact| artifact.name == "TexturePortalMaterial.json")
+        .expect("metadata artifact");
+    let sidecar: MaterialMetadataSidecar =
+        serde_json::from_slice(&metadata_artifact.bytes).expect("metadata sidecar");
+    assert_eq!(
+        sidecar.artifact_integrity.validation,
+        "decoded_in_memory_artifacts"
+    );
+    assert_ne!(sidecar.artifact_integrity.verdict, QualityVerdict::Fail);
+    assert_eq!(sidecar.maps, sidecar.artifact_integrity.maps);
+    assert_eq!(sidecar.normal, sidecar.artifact_integrity.normal);
+    assert_eq!(output.stats.quality, sidecar.quality);
+
+    let height_artifact = output
+        .artifacts
+        .iter()
+        .find(|artifact| artifact.name == "Height.png")
+        .expect("height artifact");
+    let decoded_height = image::load_from_memory(&height_artifact.bytes)
+        .expect("decode height")
+        .to_luma16();
+    let decoded_values: Vec<f32> = decoded_height
+        .pixels()
+        .map(|pixel| pixel[0] as f32 / u16::MAX as f32)
+        .collect();
+    let decoded_min = decoded_values.iter().copied().fold(f32::INFINITY, f32::min);
+    let decoded_max = decoded_values
+        .iter()
+        .copied()
+        .fold(f32::NEG_INFINITY, f32::max);
+    let height_stats = sidecar
+        .quality
+        .maps
+        .iter()
+        .find(|map| map.name == "Height.png")
+        .expect("height stats");
     assert!((height_stats.channels[0].min - decoded_min).abs() <= 1.0 / 65535.0);
     assert!((height_stats.channels[0].max - decoded_max).abs() <= 1.0 / 65535.0);
 

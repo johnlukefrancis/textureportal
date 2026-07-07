@@ -1,16 +1,15 @@
 // Path: app/src/drop/index.ts
 // Description: Drop view entry point.
 
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-
 import { createLogger } from "../obs/log";
-import { extractFilePath } from "./file_input";
+import { generateMaps, type TextureInput } from "../platform/derive";
+import { listenAppEvent } from "../platform/events";
+import { onNativeDragDrop } from "../platform/tauri";
+import { extractTextureInput } from "./file_input";
 import { initDropSettings } from "./settings";
 import { createDropTimer } from "./timer";
 import { createDropStatus } from "./drop_status";
-import type { GenerateMapsResponse, StatusPayload } from "./types";
+import type { StatusPayload } from "./types";
 
 const dropLogger = createLogger("ui.drop");
 
@@ -37,9 +36,13 @@ export function initDrop() {
   let pendingRequest = false;
   let pendingInputPath: string | null = null;
   let runToken = 0;
-  let lastInputPath: string | null = null;
+  let lastInput: TextureInput | null = null;
 
-  const handlePath = async (inputPath: string) => {
+  const inputLabel = (input: TextureInput): string =>
+    input.kind === "path" ? input.path : input.file.name;
+
+  const handleInput = async (input: TextureInput) => {
+    const inputPath = inputLabel(input);
     runToken += 1;
     const token = runToken;
     activeRequestId = null;
@@ -51,10 +54,7 @@ export function initDrop() {
     sawSavingStatus = false;
     try {
       const intent = settings.getIntent();
-      const response = await invoke<GenerateMapsResponse>("generate_maps", {
-        inputPath,
-        intent,
-      });
+      const response = await generateMaps(input, intent);
       if (token !== runToken) {
         return;
       }
@@ -66,7 +66,7 @@ export function initDrop() {
       }
       activeRequestId = response.request_id;
       pendingRequest = false;
-      lastInputPath = inputPath;
+      lastInput = input;
       settings.applyIntent(response.surface_intent);
       settings.setRegenerateEnabled(true);
     } catch (error) {
@@ -91,10 +91,10 @@ export function initDrop() {
   };
 
   settings.onRegenerate(() => {
-    if (!lastInputPath) {
+    if (!lastInput) {
       return;
     }
-    void handlePath(lastInputPath);
+    void handleInput(lastInput);
   });
 
   pickButton?.addEventListener("click", () => {
@@ -102,12 +102,12 @@ export function initDrop() {
   });
 
   fileInput?.addEventListener("change", () => {
-    const path = extractFilePath(fileInput.files?.[0]);
+    const input = extractTextureInput(fileInput.files?.[0]);
     fileInput.value = "";
-    if (!path) {
+    if (!input) {
       return;
     }
-    void handlePath(path);
+    void handleInput(input);
   });
 
   root.addEventListener("dragover", (event) => {
@@ -116,10 +116,15 @@ export function initDrop() {
 
   root.addEventListener("drop", (event) => {
     event.preventDefault();
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      void handleInput({ kind: "file", file });
+      return;
+    }
     setState("idle");
   });
 
-  void getCurrentWindow().onDragDropEvent((event) => {
+  void onNativeDragDrop((event) => {
     const view = document.body.dataset.view;
     if (view !== "viewer" && view !== "tile") {
       return;
@@ -131,7 +136,7 @@ export function initDrop() {
     if (event.payload.type === "drop") {
       const paths = event.payload.paths ?? [];
       if (paths.length > 0) {
-        void handlePath(paths[0]);
+        void handleInput({ kind: "path", path: paths[0] });
       } else {
         setState("idle");
       }
@@ -140,7 +145,7 @@ export function initDrop() {
     setState("idle");
   });
 
-  listen<StatusPayload>("textureportal-status", (event) => {
+  void listenAppEvent<StatusPayload>("textureportal-status", (event) => {
     const payload = event.payload;
     if (!payload) {
       return;

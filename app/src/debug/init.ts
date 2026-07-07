@@ -1,7 +1,6 @@
 // Path: app/src/debug/init.ts
 // Description: Initialize the debug console: snapshot, stream, controls.
 
-import { invoke } from "@tauri-apps/api/core";
 import { getConsoleDom } from "./console_dom";
 import {
   appendEntries,
@@ -22,6 +21,8 @@ import {
 import { installDetailCloseListeners, openDetailPanel } from "./console_detail";
 import { startStream } from "./console_stream";
 import { createLogger } from "../obs/log";
+import { isTauriRuntime } from "../platform/runtime";
+import { invokeTauri } from "../platform/tauri";
 import type { AppLogLevel } from "../gen/textureportal_contract";
 
 const SCROLL_THRESHOLD = 40;
@@ -101,7 +102,11 @@ export function initDebug(): void {
   // Open logs directory
   const openLogsLog = createLogger("ui.debug.open_logs");
   dom.openLogsButton.addEventListener("click", () => {
-    invoke<string>("obs_open_logs_dir").catch((err: unknown) => {
+    if (!isTauriRuntime()) {
+      openLogsLog.info("Browser build has no local logs directory");
+      return;
+    }
+    invokeTauri<string>("obs_open_logs_dir").catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
       openLogsLog.error("Failed to open logs directory", { error: message });
     });

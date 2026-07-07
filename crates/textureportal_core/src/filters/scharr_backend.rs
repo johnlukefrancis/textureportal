@@ -30,3 +30,23 @@ pub fn scharr_gradients_reported(
         executed: ComputeBackend::Cpu,
     }
 }
+
+#[cfg(target_arch = "wasm32")]
+pub async fn scharr_gradients_reported_async(
+    input: &FloatImage,
+    backend: ComputeBackend,
+) -> FilterResult<(FloatImage, FloatImage)> {
+    let backend = gpu::resolved_backend_async(backend).await;
+    if backend == ComputeBackend::Gpu {
+        if let Some(result) = gpu::scharr_gradients_wrap_gpu_async(input).await {
+            return FilterResult {
+                output: result,
+                executed: ComputeBackend::Gpu,
+            };
+        }
+    }
+    FilterResult {
+        output: scharr_gradients_wrap(input),
+        executed: ComputeBackend::Cpu,
+    }
+}

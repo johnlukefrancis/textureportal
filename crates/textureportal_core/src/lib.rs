@@ -11,6 +11,7 @@ pub mod io;
 pub mod pack;
 pub mod pipeline;
 pub mod runtime_info;
+mod time;
 
 pub use config::detail_fidelity::{DetailBandRecord, DetailFidelityRecord};
 pub use config::effective_intent::{
@@ -36,6 +37,9 @@ pub use config::source_suitability::{
 pub use config::stats::{DeriveStats, DeriveTimings};
 pub use io::error::{Result, TexturePortalError};
 pub use pipeline::api::{derive_pbr_maps, DeriveOutput, OutputPaths};
+pub use pipeline::memory::{derive_pbr_maps_memory, MemoryArtifact, MemoryDeriveOutput};
 pub use pipeline::save::{save_pending, PendingSave};
 pub use pipeline::session::{PipelineSession, SessionOutput};
-pub use runtime_info::{core_build_info, gpu_adapter_report, rayon_thread_count, CoreBuildInfo};
+pub use runtime_info::{
+    core_build_info, gpu_adapter_report, rayon_thread_count, CoreBuildInfo, GpuRuntimeDiagnostics,
+};
