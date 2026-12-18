@@ -1,6 +1,3 @@
-// Path: crates/textureportal_core/src/lib.rs
-// Description: TexturePortal core crate exports.
-
 pub mod analysis;
 pub mod config;
 pub mod core;
@@ -8,6 +5,7 @@ pub mod derive;
 pub mod filters;
 pub(crate) mod gpu;
 pub mod io;
+pub mod neural;
 pub mod pack;
 pub mod pipeline;
 pub mod runtime_info;
@@ -19,8 +17,8 @@ pub use config::effective_intent::{
     MaterialProfileValues, StructurePolarityCandidate,
 };
 pub use config::options::{
-    ComputeBackend, ExplicitMetallicMask, MaterialProfileId, MaterialSemantics, PhysicalTileSpan,
-    RoughnessPrior, SourceMode, StructurePolarity, SurfaceIntent,
+    ComputeBackend, DeriveEngine, ExplicitMetallicMask, MaterialProfileId, MaterialSemantics,
+    PhysicalTileSpan, RoughnessPrior, SourceMode, StructurePolarity, SurfaceIntent,
 };
 pub use config::profiles::{
     material_profile_catalog, profile_defaults, MaterialProfileCatalogEntry,
@@ -36,6 +34,7 @@ pub use config::source_suitability::{
 };
 pub use config::stats::{DeriveStats, DeriveTimings};
 pub use io::error::{Result, TexturePortalError};
+pub use neural::{neural_runtime_status, NeuralRuntimeStatus};
 pub use pipeline::api::{derive_pbr_maps, DeriveOutput, OutputPaths};
 pub use pipeline::memory::{derive_pbr_maps_memory, MemoryArtifact, MemoryDeriveOutput};
 pub use pipeline::save::{save_pending, PendingSave};

@@ -1,11 +1,9 @@
-// Path: src-tauri/src/lib/commands/generate_maps.rs
-// Description: Tauri command handler for material-profiled PBR map generation.
-
 use std::sync::{Arc, Mutex};
 
 use tauri::Emitter;
 use textureportal_contract::obs::AppLogLevel;
 use textureportal_contract::pipeline::{GenerateMapsResponse, StatusPayload, StatusState};
+use textureportal_core::NeuralRuntimeStatus;
 
 use super::generate_maps_log::{
     log_derive_done, log_derive_error, log_detail_fidelity_summary, log_generate_done,
@@ -145,6 +143,7 @@ pub async fn generate_maps(
     if let Ok(mut registry) = preview_registry.lock() {
         registry.insert(request_id.clone(), output_paths_io.clone());
     }
+    output_root_state.set_last_output_io(output_dir_io.as_str().to_string());
 
     let response = GenerateMapsResponse {
         request_id: request_id.clone(),
@@ -213,4 +212,22 @@ fn emit_status(
             error,
         },
     );
+}
+
+#[tauri::command]
+pub async fn pick_input_file() -> Result<Option<String>, String> {
+    let result = tauri::async_runtime::spawn_blocking(|| {
+        rfd::FileDialog::new()
+            .set_title("Choose Texture")
+            .add_filter("Images", &["png", "jpg", "jpeg"])
+            .pick_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    Ok(result.map(|p| p.to_string_lossy().to_string()))
+}
+
+#[tauri::command]
+pub fn get_neural_status() -> NeuralRuntimeStatus {
+    textureportal_core::neural_runtime_status()
 }

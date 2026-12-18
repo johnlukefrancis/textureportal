@@ -1,6 +1,3 @@
-// Path: crates/textureportal_core/src/derive/roughness.rs
-// Description: Material-profile roughness derivation.
-
 use crate::config::options::RoughnessPrior;
 use crate::core::image::FloatImage;
 use crate::filters::physical_blur::box_blur_wrap;
@@ -130,10 +127,15 @@ fn microsurface_detail(
     let min_spacing = pixel_spacing_x_m.min(pixel_spacing_y_m).max(1e-6);
     let radius = (response_radius_m / min_spacing).round().clamp(1.0, 16.0) as usize;
     let local_mean = box_blur_wrap(micro, radius);
+    let sq_diff = FloatImage::from_par_fn(micro.width(), micro.height(), |x, y| {
+        let d = micro.get(x, y) - local_mean.get(x, y);
+        d * d
+    });
+    let local_var = box_blur_wrap(&sq_diff, radius);
     let detail = FloatImage::from_par_fn(micro.width(), micro.height(), |x, y| {
-        let local = (micro.get(x, y) - local_mean.get(x, y)).abs();
-        let local_contrast = local / local_mean.get(x, y).max(1e-5);
-        local_contrast.max(0.0)
+        let mean_energy = local_mean.get(x, y).max(0.0);
+        let local_rms = local_var.get(x, y).max(0.0).sqrt();
+        mean_energy * 0.65 + local_rms * 0.85
     });
     let smooth_radius = if source_confidence < 0.38 {
         radius.clamp(2, 10)

@@ -1,6 +1,3 @@
-// Path: crates/textureportal_core/tests/material_kernel_fixtures.rs
-// Description: Material-profiled PBR kernel analytic regression fixtures.
-
 use textureportal_core::core::image::{FloatImage, RgbImage};
 use textureportal_core::derive::{ao, normal, roughness};
 use textureportal_core::pack::orm::pack_orm;
@@ -51,6 +48,35 @@ fn physical_ramp_normal_matches_analytic_slope() {
     assert!((center[0] - expected[0]).abs() <= 0.025);
     assert!((center[1] - expected[1]).abs() <= 0.025);
     assert!((center[2] - expected[2]).abs() <= 0.025);
+}
+
+#[test]
+fn pipeline_bump_follows_directx_convention() {
+    let size = 128usize;
+    let bump = RgbImage::from_fn(size, size, |x, y| {
+        let fx = (x as f32 / size as f32) * std::f32::consts::TAU * 3.0;
+        let fy = (y as f32 / size as f32) * std::f32::consts::TAU * 3.0;
+        let v = 0.5 + 0.35 * fx.sin() * fy.sin();
+        [v, v, v]
+    });
+    let mut intent = profile_defaults(MaterialProfileId::MatteStone);
+    intent.source_mode = SourceMode::Albedo;
+    intent.structure_polarity = StructurePolarity::LightIsHigh;
+    intent.compute_backend = ComputeBackend::Cpu;
+    let out = derive_maps_from_base(&bump, &intent).expect("derive");
+    let mut dot_x = 0.0f64;
+    let mut dot_y_dx = 0.0f64;
+    for y in 1..(size - 1) {
+        for x in 1..(size - 1) {
+            let dh_dx = (out.height.get(x + 1, y) - out.height.get(x - 1, y)) as f64;
+            let dh_dy = (out.height.get(x, y + 1) - out.height.get(x, y - 1)) as f64;
+            let n = decode_normal(out.normal.get(x, y));
+            dot_x += -dh_dx * n[0] as f64;
+            dot_y_dx += -dh_dy * n[1] as f64;
+        }
+    }
+    assert!(dot_x > 1e-3, "expected -dh/dx aligned with nx, got {dot_x}");
+    assert!(dot_y_dx > 1e-3, "expected DirectX -dh/dy aligned with ny, got {dot_y_dx}");
 }
 
 #[test]

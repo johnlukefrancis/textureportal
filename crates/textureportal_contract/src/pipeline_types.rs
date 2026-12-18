@@ -213,3 +213,28 @@ pub struct PathDebugPayload {
     pub output_dir_io: IoPath,
     pub output_dir_display: String,
 }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export_to = "textureportal_contract.d.ts")]
+pub enum ModelDownloadPhase {
+    Ready,
+    Missing,
+    Downloading,
+    Verifying,
+    Failed,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, TS)]
+#[ts(export_to = "textureportal_contract.d.ts")]
+pub struct ModelDownloadState {
+    pub phase: ModelDownloadPhase,
+    pub model_name: String,
+    #[ts(type = "number")]
+    pub bytes_downloaded: u64,
+    #[ts(type = "number")]
+    pub bytes_total: u64,
+    pub percent: u8,
+    pub error: Option<String>,
+    pub target_path: Option<String>,
+}

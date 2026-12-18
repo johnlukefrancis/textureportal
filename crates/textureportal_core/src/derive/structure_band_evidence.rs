@@ -1,6 +1,3 @@
-// Path: crates/textureportal_core/src/derive/structure_band_evidence.rs
-// Description: Local support evidence for physical structure-band extraction.
-
 use crate::config::source_suitability::SourceSuitabilityReport;
 use crate::core::image::FloatImage;
 use crate::derive::structure_band_math::mean_slope_energy;
@@ -30,8 +27,7 @@ pub(super) fn evaluate_band_evidence(
     let support = FloatImage::from_par_fn(raw.width(), raw.height(), |x, y| {
         let strength = local_strength.get(x, y);
         let coherence = local_coherence.get(x, y).powf(coherence_power(name));
-        let unsupported = (1.0 - strength).clamp(0.0, 1.0);
-        let pigment_only = chroma_mask.get(x, y) * unsupported * unsupported;
+        let pigment_only = chroma_mask.get(x, y).clamp(0.0, 1.0);
         let lighting = lighting_mask.get(x, y) * lighting_suppression(name);
         (strength
             * coherence
@@ -116,12 +112,11 @@ fn area_above(image: &FloatImage, threshold: f32) -> f32 {
         / image.data().len().max(1) as f32
 }
 
-fn chroma_suppressed_area(chroma_mask: &FloatImage, strength: &FloatImage) -> f32 {
+fn chroma_suppressed_area(chroma_mask: &FloatImage, _strength: &FloatImage) -> f32 {
     let count = chroma_mask
         .data()
         .iter()
-        .zip(strength.data())
-        .filter(|(chroma, strength)| **chroma >= 0.45 && **strength < 0.25)
+        .filter(|chroma| **chroma >= 0.45)
         .count();
     count as f32 / chroma_mask.data().len().max(1) as f32
 }
@@ -166,10 +161,10 @@ fn coherence_radius(name: &str) -> isize {
 
 fn chroma_suppression(name: &str) -> f32 {
     match name {
-        "macro" => 0.45,
-        "meso" => 0.65,
-        "micro" => 0.8,
-        _ => 0.6,
+        "macro" => 0.72,
+        "meso" => 0.85,
+        "micro" => 0.88,
+        _ => 0.78,
     }
 }
 

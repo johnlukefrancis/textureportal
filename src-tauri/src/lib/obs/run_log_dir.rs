@@ -10,13 +10,17 @@ use textureportal_runtime::paths::{env_with_legacy, normalize_unc_for_io};
 
 const LOG_DIR_ENV: &str = "TEXTUREPORTAL_LOG_DIR";
 
-/// Resolves the logs directory. Env override > repo-root/logs/.
 pub fn resolve_log_dir() -> PathBuf {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let repo_root = resolve_repo_root_runtime()
-        .or_else(|| resolve_repo_root_manifest(&manifest_dir))
-        .unwrap_or(manifest_dir);
-    let default_log_dir = repo_root.join("logs");
+    let default_log_dir = resolve_repo_root_runtime()
+        .or_else(|| resolve_repo_root_manifest(&manifest_dir).filter(|root| is_repo_root(root)))
+        .map(|root| root.join("logs"))
+        .unwrap_or_else(|| {
+            dirs::data_local_dir()
+                .unwrap_or_else(std::env::temp_dir)
+                .join("TexturePortal")
+                .join("logs")
+        });
 
     if let Ok(val) = std::env::var(LOG_DIR_ENV) {
         let trimmed = val.trim();

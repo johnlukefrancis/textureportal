@@ -1,12 +1,7 @@
-// Path: crates/textureportal_contract/build.rs
-// Description: Build script to export TS contract types.
-
 use std::path::PathBuf;
 
 use ts_rs::TS;
 
-// build.rs is a separate crate, so we include the contract types directly by
-// path to avoid attempting to import the crate being built.
 #[path = "src/obs.rs"]
 mod obs;
 #[path = "src/pipeline_types.rs"]
@@ -23,8 +18,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     pipeline::SavePayload::export_all_to(&out_dir)?;
     pipeline::PathDebugPayload::export_all_to(&out_dir)?;
     pipeline::TileabilityReport::export_all_to(&out_dir)?;
+    pipeline::ModelDownloadState::export_all_to(&out_dir)?;
     textureportal_core::MaterialProfileCatalogEntry::export_all_to(&out_dir)?;
     textureportal_core::MaterialMetadataSidecar::export_all_to(&out_dir)?;
+    textureportal_core::NeuralRuntimeStatus::export_all_to(&out_dir)?;
 
     obs::AppLogEntry::export_all_to(&out_dir)?;
     obs::AppLogRequest::export_all_to(&out_dir)?;

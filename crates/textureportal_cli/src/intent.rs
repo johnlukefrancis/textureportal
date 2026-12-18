@@ -1,17 +1,14 @@
-// Path: crates/textureportal_cli/src/intent.rs
-// Description: SurfaceIntent resolution from CLI flags or JSON.
-
 use std::io::Read;
 
 use anyhow::{bail, Context, Result};
 use textureportal_core::{
-    profile_defaults, ComputeBackend, ExplicitMetallicMask, MaterialProfileId, MaterialSemantics,
-    SourceMode, StructurePolarity, SurfaceIntent,
+    profile_defaults, ComputeBackend, DeriveEngine, ExplicitMetallicMask, MaterialProfileId,
+    MaterialSemantics, SourceMode, StructurePolarity, SurfaceIntent,
 };
 
 use crate::args::{
-    ComputeBackendArg, DeriveArgs, MaterialProfileArg, MaterialSemanticsArg, SourceModeArg,
-    StructurePolarityArg,
+    ComputeBackendArg, DeriveArgs, DeriveEngineArg, MaterialProfileArg, MaterialSemanticsArg,
+    SourceModeArg, StructurePolarityArg,
 };
 
 pub fn resolve_intent(args: &DeriveArgs) -> Result<SurfaceIntent> {
@@ -60,6 +57,9 @@ pub fn resolve_intent(args: &DeriveArgs) -> Result<SurfaceIntent> {
     }
     if let Some(backend) = args.backend {
         intent.compute_backend = backend.into();
+    }
+    if let Some(engine) = args.engine {
+        intent.engine = engine.into();
     }
     if let Some(mask) = &args.metallic_mask {
         intent.metallic_mask = Some(ExplicitMetallicMask {
@@ -134,6 +134,16 @@ impl From<ComputeBackendArg> for ComputeBackend {
             ComputeBackendArg::Auto => Self::Auto,
             ComputeBackendArg::Cpu => Self::Cpu,
             ComputeBackendArg::Gpu => Self::Gpu,
+        }
+    }
+}
+
+impl From<DeriveEngineArg> for DeriveEngine {
+    fn from(value: DeriveEngineArg) -> Self {
+        match value {
+            DeriveEngineArg::Auto => Self::Auto,
+            DeriveEngineArg::Neural => Self::Neural,
+            DeriveEngineArg::Algorithmic => Self::Algorithmic,
         }
     }
 }

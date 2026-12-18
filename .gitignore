@@ -11,6 +11,8 @@ dist/
 # Tauri
 /src-tauri/target/
 /src-tauri/binaries/
+/src-tauri/runtime-win/
+/src-tauri/gen/
 target
 
 # IDE

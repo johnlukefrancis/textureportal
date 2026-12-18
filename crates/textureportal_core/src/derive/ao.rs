@@ -1,20 +1,25 @@
-// Path: crates/textureportal_core/src/derive/ao.rs
-// Description: Scale-aware wrapped horizon/cavity occlusion.
-
 use crate::core::image::FloatImage;
 use crate::filters::wrap_index;
 
 const MAX_AO_SOLVE_DIM: usize = 512;
 
-const DIRS: [(isize, isize); 8] = [
-    (1, 0),
-    (-1, 0),
-    (0, 1),
-    (0, -1),
-    (1, 1),
-    (-1, 1),
-    (1, -1),
-    (-1, -1),
+const DIRS: [(f32, f32); 16] = [
+    (1.0, 0.0),
+    (-1.0, 0.0),
+    (0.0, 1.0),
+    (0.0, -1.0),
+    (0.70710677, 0.70710677),
+    (-0.70710677, 0.70710677),
+    (0.70710677, -0.70710677),
+    (-0.70710677, -0.70710677),
+    (0.9238795, 0.38268343),
+    (-0.9238795, 0.38268343),
+    (0.9238795, -0.38268343),
+    (-0.9238795, -0.38268343),
+    (0.38268343, 0.9238795),
+    (-0.38268343, 0.9238795),
+    (0.38268343, -0.9238795),
+    (-0.38268343, -0.9238795),
 ];
 
 pub fn ao_from_physical_height(
@@ -50,33 +55,42 @@ fn ao_from_physical_height_sampled(
     ao_distance_m: f32,
 ) -> FloatImage {
     let min_spacing = pixel_spacing_x_m.min(pixel_spacing_y_m).max(1e-6);
-    let radius_px = (ao_distance_m / min_spacing).round().max(1.0) as isize;
+    let max_dist = ao_distance_m.max(min_spacing);
+    let radius_px = (max_dist / min_spacing).round().max(1.0) as isize;
     let steps = radial_steps(radius_px);
     FloatImage::from_par_fn(height_m.width(), height_m.height(), |x, y| {
         let h = height_m.get(x, y);
-        let mut occlusion = 0.0;
-        let mut samples = 0.0;
-        for (dx, dy) in DIRS {
+        let mut sin_sum = 0.0f32;
+        for (ux, uy) in DIRS {
+            let mut max_sin = 0.0f32;
             for step in &steps {
-                let step = *step;
-                let sx = wrap_index(x as isize + dx * step, height_m.width());
-                let sy = wrap_index(y as isize + dy * step, height_m.height());
-                let dist_x = (dx * step) as f32 * pixel_spacing_x_m;
-                let dist_y = (dy * step) as f32 * pixel_spacing_y_m;
+                let s = *step as f32;
+                let ox = (ux * s).round() as isize;
+                let oy = (uy * s).round() as isize;
+                if ox == 0 && oy == 0 {
+                    continue;
+                }
+                let sx = wrap_index(x as isize + ox, height_m.width());
+                let sy = wrap_index(y as isize + oy, height_m.height());
+                let dist_x = ox as f32 * pixel_spacing_x_m;
+                let dist_y = oy as f32 * pixel_spacing_y_m;
                 let distance = (dist_x * dist_x + dist_y * dist_y).sqrt().max(min_spacing);
+                if distance > max_dist * 1.15 {
+                    continue;
+                }
                 let rise = (height_m.get(sx, sy) - h).max(0.0);
-                let horizon = (rise / distance).clamp(0.0, 1.0);
-                let weight = 1.0 / distance.max(min_spacing);
-                occlusion += horizon * weight;
-                samples += weight;
+                let sin_h = rise / (distance * distance + rise * rise).sqrt();
+                let u = (distance / max_dist).clamp(0.0, 1.0);
+                let falloff = 1.0 - u * u;
+                let weighted = sin_h * falloff;
+                if weighted > max_sin {
+                    max_sin = weighted;
+                }
             }
+            sin_sum += max_sin;
         }
-        let cavity = if samples > 0.0 {
-            occlusion / samples
-        } else {
-            0.0
-        };
-        (1.0 - cavity * 0.82).clamp(0.25, 1.0)
+        let occ = sin_sum / DIRS.len() as f32;
+        (1.0 - occ * 0.92).clamp(0.18, 1.0)
     })
 }
 

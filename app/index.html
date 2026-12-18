@@ -1,5 +1,3 @@
-<!-- Path: app/index.html -->
-<!-- Description: Core app shell HTML for viewer, preview, tile checker, output controls, and debug console. -->
 <!doctype html>
 <html lang="en">
   <head>
@@ -65,6 +63,23 @@
           </div>
         </div>
         <div class="nav-right">
+          <div id="model-download-widget" class="model-download-widget" hidden>
+            <span id="model-download-label" class="model-download-label"></span>
+            <button id="model-download-action" class="model-download-action" type="button" hidden></button>
+            <div class="model-download-track" aria-hidden="true">
+              <div id="model-download-fill" class="model-download-fill"></div>
+            </div>
+          </div>
+          <a
+            id="desktop-download-link"
+            class="nav-desktop-link"
+            href="https://johnlukefrancis.com/textureportal/"
+            target="_blank"
+            rel="noopener"
+            hidden
+          >
+            Desktop · Neural ↗
+          </a>
           <div class="nav-status" role="status" aria-live="polite">
             <span class="nav-status-spinner" aria-hidden="true"></span>
             <span class="nav-status-text">READY</span>
@@ -205,11 +220,12 @@
           <fieldset class="tray-group tray-group--modes">
             <legend class="tray-legend">Modes</legend>
             <div class="tray-mode-stack">
-              <button id="source-mode" class="tray-mode ui-button" type="button">Source: Albedo</button>
+              <button id="engine-mode" class="tray-mode ui-button" type="button">Engine: Auto</button>
+              <button id="compute-mode" class="tray-mode ui-button" type="button">Compute: Auto</button>
+              <button id="source-mode" class="tray-mode ui-button" type="button">Source: Auto</button>
               <button id="material-profile" class="tray-mode ui-button" type="button">Profile: Generic</button>
               <button id="material-semantics" class="tray-mode ui-button" type="button">Metal: Dielectric</button>
               <button id="structure-polarity" class="tray-mode ui-button" type="button">Polarity: Auto</button>
-              <button id="compute-mode" class="tray-mode ui-button" type="button">Compute: Auto</button>
               <input id="metallic-mask-path" class="tray-input ui-input" type="text" placeholder="Metal mask path" />
             </div>
           </fieldset>

@@ -1,6 +1,3 @@
-// Path: app/src/ipc/output_root.ts
-// Description: IPC wrappers for output root commands.
-
 import { invokeTauri } from "../platform/tauri";
 
 export interface OutputRootInfo {

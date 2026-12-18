@@ -1,6 +1,3 @@
-// Path: crates/textureportal_core/src/derive/structure.rs
-// Description: Physical scale-band structure model.
-
 use crate::config::detail_fidelity::DetailFidelityRecord;
 use crate::config::effective_intent::EffectiveStructurePolarity;
 use crate::config::options::{ComputeBackend, PhysicalTileSpan};
@@ -177,36 +174,75 @@ pub fn chroma_edge_mask(base: &RgbImage) -> FloatImage {
     chroma_edge_mask_with_backend(base, ComputeBackend::Cpu, &mut usage)
 }
 
+fn chromaticity_channels(base: &RgbImage) -> (FloatImage, FloatImage) {
+    let r_ch = FloatImage::from_par_fn(base.width(), base.height(), |x, y| {
+        let rgb = base.get(x, y);
+        let sum = rgb[0] + rgb[1] + rgb[2] + 0.08;
+        rgb[0] / sum
+    });
+    let g_ch = FloatImage::from_par_fn(base.width(), base.height(), |x, y| {
+        let rgb = base.get(x, y);
+        let sum = rgb[0] + rgb[1] + rgb[2] + 0.08;
+        rgb[1] / sum
+    });
+    (r_ch, g_ch)
+}
+
+fn combine_chroma_gradient(
+    rx: &FloatImage,
+    ry: &FloatImage,
+    gx: &FloatImage,
+    gy: &FloatImage,
+    lx: &FloatImage,
+    ly: &FloatImage,
+) -> FloatImage {
+    FloatImage::from_par_fn(rx.width(), rx.height(), |x, y| {
+        let cmag = (rx.get(x, y).powi(2)
+            + ry.get(x, y).powi(2)
+            + gx.get(x, y).powi(2)
+            + gy.get(x, y).powi(2))
+        .sqrt();
+        let lmag = (lx.get(x, y).powi(2) + ly.get(x, y).powi(2)).sqrt();
+        let abs_gate = ((cmag - 0.015).max(0.0) / 0.045).clamp(0.0, 1.0);
+        let ratio_gate = ((cmag / (lmag + 0.04) - 0.28).max(0.0) / 0.45).clamp(0.0, 1.0);
+        (abs_gate * (0.45 + 0.55 * ratio_gate)).clamp(0.0, 1.0)
+    })
+}
+
+fn finalize_chroma_mask(normalized: &FloatImage, dilated: &FloatImage) -> FloatImage {
+    FloatImage::from_par_fn(normalized.width(), normalized.height(), |x, y| {
+        normalized
+            .get(x, y)
+            .max(dilated.get(x, y) * 1.45)
+            .clamp(0.0, 1.0)
+    })
+}
+
 pub fn chroma_edge_mask_with_backend(
     base: &RgbImage,
     backend: ComputeBackend,
     backend_usage: &mut BackendUsage,
 ) -> FloatImage {
-    let chroma = FloatImage::from_par_fn(base.width(), base.height(), |x, y| {
-        let rgb = base.get(x, y);
-        let mean = (rgb[0] + rgb[1] + rgb[2]) / 3.0;
-        ((rgb[0] - mean).abs() + (rgb[1] - mean).abs() + (rgb[2] - mean).abs()) / 3.0
-    });
-    let result = scharr_gradients_reported(&chroma, backend);
-    backend_usage.record("structure.chroma_scharr", result.executed);
-    let (dx, dy) = result.output;
-    let magnitude = FloatImage::from_par_fn(base.width(), base.height(), |x, y| {
-        (dx.get(x, y).powi(2) + dy.get(x, y).powi(2)).sqrt()
-    });
-    let normalized = normalize_positive(&magnitude);
+    let (r_ch, g_ch) = chromaticity_channels(base);
+    let lum = luminance(base);
+    let r_res = scharr_gradients_reported(&r_ch, backend);
+    backend_usage.record("structure.chroma_scharr", r_res.executed);
+    let g_res = scharr_gradients_reported(&g_ch, backend);
+    backend_usage.record("structure.chroma_scharr_g", g_res.executed);
+    let l_res = scharr_gradients_reported(&lum, backend);
+    backend_usage.record("structure.chroma_scharr_l", l_res.executed);
+    let (rx, ry) = r_res.output;
+    let (gx, gy) = g_res.output;
+    let (lx, ly) = l_res.output;
+    let normalized = combine_chroma_gradient(&rx, &ry, &gx, &gy, &lx, &ly);
     let dilated = scale_blur(
         &normalized,
-        7.0,
+        5.0,
         backend,
         "structure.chroma_mask_blur",
         backend_usage,
     );
-    FloatImage::from_par_fn(base.width(), base.height(), |x, y| {
-        normalized
-            .get(x, y)
-            .max(dilated.get(x, y) * 2.5)
-            .clamp(0.0, 1.0)
-    })
+    finalize_chroma_mask(&normalized, &dilated)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -215,39 +251,28 @@ pub async fn chroma_edge_mask_with_backend_async(
     backend: ComputeBackend,
     backend_usage: &mut BackendUsage,
 ) -> FloatImage {
-    let chroma = FloatImage::from_par_fn(base.width(), base.height(), |x, y| {
-        let rgb = base.get(x, y);
-        let mean = (rgb[0] + rgb[1] + rgb[2]) / 3.0;
-        ((rgb[0] - mean).abs() + (rgb[1] - mean).abs() + (rgb[2] - mean).abs()) / 3.0
-    });
-    let result =
-        crate::filters::scharr_backend::scharr_gradients_reported_async(&chroma, backend).await;
-    backend_usage.record("structure.chroma_scharr", result.executed);
-    let (dx, dy) = result.output;
-    let magnitude = FloatImage::from_par_fn(base.width(), base.height(), |x, y| {
-        (dx.get(x, y).powi(2) + dy.get(x, y).powi(2)).sqrt()
-    });
-    let normalized = normalize_positive(&magnitude);
+    let (r_ch, g_ch) = chromaticity_channels(base);
+    let lum = luminance(base);
+    let r_res =
+        crate::filters::scharr_backend::scharr_gradients_reported_async(&r_ch, backend).await;
+    backend_usage.record("structure.chroma_scharr", r_res.executed);
+    let g_res =
+        crate::filters::scharr_backend::scharr_gradients_reported_async(&g_ch, backend).await;
+    backend_usage.record("structure.chroma_scharr_g", g_res.executed);
+    let l_res =
+        crate::filters::scharr_backend::scharr_gradients_reported_async(&lum, backend).await;
+    backend_usage.record("structure.chroma_scharr_l", l_res.executed);
+    let (rx, ry) = r_res.output;
+    let (gx, gy) = g_res.output;
+    let (lx, ly) = l_res.output;
+    let normalized = combine_chroma_gradient(&rx, &ry, &gx, &gy, &lx, &ly);
     let dilated = crate::filters::physical_blur::scale_blur_async(
         &normalized,
-        7.0,
+        5.0,
         backend,
         "structure.chroma_mask_blur",
         backend_usage,
     )
     .await;
-    FloatImage::from_par_fn(base.width(), base.height(), |x, y| {
-        normalized
-            .get(x, y)
-            .max(dilated.get(x, y) * 2.5)
-            .clamp(0.0, 1.0)
-    })
-}
-
-fn normalize_positive(image: &FloatImage) -> FloatImage {
-    let mean = image.data().iter().sum::<f32>() / image.data().len().max(1) as f32;
-    let scale = (mean * 4.0).max(1e-5);
-    FloatImage::from_par_fn(image.width(), image.height(), |x, y| {
-        (image.get(x, y) / scale).clamp(0.0, 1.0)
-    })
+    finalize_chroma_mask(&normalized, &dilated)
 }

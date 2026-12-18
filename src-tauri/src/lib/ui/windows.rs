@@ -1,6 +1,3 @@
-// Path: src-tauri/src/lib/ui/windows.rs
-// Description: Window helpers for UI and debug windows.
-
 use tauri::{Manager, PhysicalPosition, PhysicalSize, Size, WebviewUrl};
 
 const DROP_SIZE: (u32, u32) = (1360, 1120);
@@ -39,7 +36,11 @@ pub fn position_windows(
 
     if let Some(monitor) = main.current_monitor()? {
         let work = monitor.work_area();
-        let total_width = DROP_SIZE.0 as i32 + GAP + DEBUG_SIZE.0 as i32;
+        let total_width = if debug.is_some() {
+            DROP_SIZE.0 as i32 + GAP + DEBUG_SIZE.0 as i32
+        } else {
+            DROP_SIZE.0 as i32
+        };
         let total_height = DROP_SIZE.1.max(DEBUG_SIZE.1) as i32;
         let start_x = work.position.x + (work.size.width as i32 - total_width).max(0) / 2;
         let start_y = work.position.y + (work.size.height as i32 - total_height).max(0) / 2;
@@ -52,12 +53,22 @@ pub fn position_windows(
             let _ = debug.set_position(PhysicalPosition::new(debug_x, start_y));
         }
     }
+    if !hidden_mode_enabled() {
+        let _ = main.show();
+    }
 
     Ok(())
 }
 
 pub fn position_main_window(app: &tauri::AppHandle) -> tauri::Result<()> {
     position_windows(app, None)
+}
+
+fn hidden_mode_enabled() -> bool {
+    match std::env::var("TEXTUREPORTAL_HIDDEN") {
+        Ok(value) => !(value.is_empty() || value == "0" || value.eq_ignore_ascii_case("false")),
+        Err(_) => false,
+    }
 }
 
 fn debug_enabled() -> bool {

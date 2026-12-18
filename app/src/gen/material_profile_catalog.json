@@ -4,7 +4,7 @@
     "label": "Generic",
     "display": "Generic",
     "defaults": {
-      "source_mode": "albedo",
+      "source_mode": "auto",
       "material_profile": "unclassified_generic",
       "material_semantics": "dielectric",
       "tile_span_m": {
@@ -19,7 +19,8 @@
         "variation": 0.08
       },
       "metallic_mask": null,
-      "compute_backend": "auto"
+      "compute_backend": "auto",
+      "engine": "auto"
     },
     "fidelity_requires_confirmation": true
   },
@@ -28,7 +29,7 @@
     "label": "Dry Bark",
     "display": "Bark",
     "defaults": {
-      "source_mode": "albedo",
+      "source_mode": "auto",
       "material_profile": "dry_bark",
       "material_semantics": "dielectric",
       "tile_span_m": {
@@ -43,7 +44,8 @@
         "variation": 0.16
       },
       "metallic_mask": null,
-      "compute_backend": "auto"
+      "compute_backend": "auto",
+      "engine": "auto"
     },
     "fidelity_requires_confirmation": false
   },
@@ -52,7 +54,7 @@
     "label": "Dry Wood",
     "display": "Wood",
     "defaults": {
-      "source_mode": "albedo",
+      "source_mode": "auto",
       "material_profile": "dry_wood",
       "material_semantics": "dielectric",
       "tile_span_m": {
@@ -67,7 +69,8 @@
         "variation": 0.12
       },
       "metallic_mask": null,
-      "compute_backend": "auto"
+      "compute_backend": "auto",
+      "engine": "auto"
     },
     "fidelity_requires_confirmation": false
   },
@@ -76,7 +79,7 @@
     "label": "Matte Stone",
     "display": "Stone",
     "defaults": {
-      "source_mode": "albedo",
+      "source_mode": "auto",
       "material_profile": "matte_stone",
       "material_semantics": "dielectric",
       "tile_span_m": {
@@ -91,7 +94,8 @@
         "variation": 0.14
       },
       "metallic_mask": null,
-      "compute_backend": "auto"
+      "compute_backend": "auto",
+      "engine": "auto"
     },
     "fidelity_requires_confirmation": false
   },
@@ -100,7 +104,7 @@
     "label": "Matte Ground",
     "display": "Ground",
     "defaults": {
-      "source_mode": "albedo",
+      "source_mode": "auto",
       "material_profile": "matte_ground",
       "material_semantics": "dielectric",
       "tile_span_m": {
@@ -115,7 +119,8 @@
         "variation": 0.14
       },
       "metallic_mask": null,
-      "compute_backend": "auto"
+      "compute_backend": "auto",
+      "engine": "auto"
     },
     "fidelity_requires_confirmation": false
   },
@@ -124,7 +129,7 @@
     "label": "Satin Plastic",
     "display": "Plastic",
     "defaults": {
-      "source_mode": "albedo",
+      "source_mode": "auto",
       "material_profile": "satin_plastic",
       "material_semantics": "dielectric",
       "tile_span_m": {
@@ -139,7 +144,8 @@
         "variation": 0.05
       },
       "metallic_mask": null,
-      "compute_backend": "auto"
+      "compute_backend": "auto",
+      "engine": "auto"
     },
     "fidelity_requires_confirmation": false
   },
@@ -148,7 +154,7 @@
     "label": "Clean Metal",
     "display": "Metal",
     "defaults": {
-      "source_mode": "albedo",
+      "source_mode": "auto",
       "material_profile": "clean_metal",
       "material_semantics": "conductor",
       "tile_span_m": {
@@ -163,7 +169,8 @@
         "variation": 0.05
       },
       "metallic_mask": null,
-      "compute_backend": "auto"
+      "compute_backend": "auto",
+      "engine": "auto"
     },
     "fidelity_requires_confirmation": false
   }

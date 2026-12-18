@@ -1,17 +1,16 @@
-// Path: src-tauri/src/lib/paths/output_root_state.rs
-// Description: Managed Tauri state for runtime output root override.
-
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone)]
 pub struct OutputRootState {
     inner: Arc<Mutex<Option<String>>>,
+    last_output_io: Arc<Mutex<Option<String>>>,
 }
 
 impl OutputRootState {
     pub fn new() -> Self {
         Self {
             inner: Arc::new(Mutex::new(None)),
+            last_output_io: Arc::new(Mutex::new(None)),
         }
     }
 
@@ -22,6 +21,19 @@ impl OutputRootState {
     pub fn set(&self, value: Option<String>) {
         if let Ok(mut guard) = self.inner.lock() {
             *guard = value;
+        }
+    }
+
+    pub fn last_output_io(&self) -> Option<String> {
+        self.last_output_io
+            .lock()
+            .ok()
+            .and_then(|guard| guard.clone())
+    }
+
+    pub fn set_last_output_io(&self, value: String) {
+        if let Ok(mut guard) = self.last_output_io.lock() {
+            *guard = Some(value);
         }
     }
 

@@ -1,12 +1,9 @@
-// Path: crates/textureportal_core/src/config/profiles.rs
-// Description: Rust-owned material profile catalog and defaults.
-
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::config::options::{
-    ComputeBackend, MaterialProfileId, MaterialSemantics, PhysicalTileSpan, RoughnessPrior,
-    SourceMode, StructurePolarity, SurfaceIntent,
+    ComputeBackend, DeriveEngine, MaterialProfileId, MaterialSemantics, PhysicalTileSpan,
+    RoughnessPrior, SourceMode, StructurePolarity, SurfaceIntent,
 };
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, TS)]
@@ -35,7 +32,7 @@ pub const PROFILE_CATALOG_VERSION: &str = "surface_profiles_v2";
 pub fn profile_defaults(profile: MaterialProfileId) -> SurfaceIntent {
     let values = profile_values(profile);
     SurfaceIntent {
-        source_mode: SourceMode::Albedo,
+        source_mode: SourceMode::Auto,
         material_profile: profile,
         material_semantics: values.default_semantics,
         tile_span_m: values.tile_span_m,
@@ -45,6 +42,7 @@ pub fn profile_defaults(profile: MaterialProfileId) -> SurfaceIntent {
         roughness_prior: values.roughness_prior,
         metallic_mask: None,
         compute_backend: ComputeBackend::Auto,
+        engine: DeriveEngine::Auto,
     }
 }
 

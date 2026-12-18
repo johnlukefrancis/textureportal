@@ -1,7 +1,5 @@
-// Path: src-tauri/src/lib/mod.rs
-// Description: Tauri backend module wiring and app entry.
-
 mod commands;
+mod model_download;
 mod obs;
 mod paths;
 mod protocols;
@@ -14,6 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use tauri::Manager;
 
+use model_download::ModelDownloadManager;
 use paths::output_root_state::OutputRootState;
 use queues::SaveQueue;
 use registries::PreviewAssetRegistry;
@@ -36,11 +35,14 @@ pub fn run() {
     let save_queue = SaveQueue::new(logger.clone());
     let preview_registry = Arc::new(Mutex::new(PreviewAssetRegistry::new(None)));
     let output_root_state = OutputRootState::new();
+    let model_downloader = ModelDownloadManager::new();
+    let model_downloader_setup = model_downloader.clone();
     let builder = tauri::Builder::default()
         .manage(session)
         .manage(save_queue)
         .manage(preview_registry)
         .manage(output_root_state)
+        .manage(model_downloader)
         .manage(logger.clone())
         .setup(move |app| {
             logger.set_app_handle(app.handle().clone());
@@ -127,10 +129,15 @@ pub fn run() {
                     .to_string(),
                 ),
             );
+            model_downloader_setup.maybe_auto_start(app.handle().clone(), logger.clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             commands::generate_maps::generate_maps,
+            commands::generate_maps::pick_input_file,
+            commands::generate_maps::get_neural_status,
+            commands::model_download::get_model_download_state,
+            commands::model_download::start_model_download,
             commands::tileability::analyze_tileability,
             commands::obs::obs_log_frontend,
             commands::obs::obs_log_snapshot,

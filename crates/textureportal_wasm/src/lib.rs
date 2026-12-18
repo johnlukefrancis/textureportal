@@ -1,6 +1,3 @@
-// Path: crates/textureportal_wasm/src/lib.rs
-// Description: wasm-bindgen exports for the browser TexturePortal app.
-
 use js_sys::{Array, Object, Reflect, Uint8Array};
 use serde::Serialize;
 use textureportal_core::analysis::analyze_tileability;

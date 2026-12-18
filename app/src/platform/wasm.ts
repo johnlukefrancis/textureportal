@@ -1,6 +1,3 @@
-// Path: app/src/platform/wasm.ts
-// Description: Browser WASM loader for TexturePortal core exports.
-
 import type {
   DeriveStats,
   MaterialMetadataSidecar,
@@ -49,7 +46,7 @@ export const loadTexturePortalWasm = async (): Promise<TexturePortalWasmModule> 
     for (const wasmBase of candidates) {
       try {
         const module = (await import(
-          /* @vite-ignore */ `${wasmBase}/textureportal_wasm.js`
+          `${wasmBase}/textureportal_wasm.js`
         )) as TexturePortalWasmModule;
         await module.default({ module_or_path: `${wasmBase}/textureportal_wasm_bg.wasm` });
         return module;

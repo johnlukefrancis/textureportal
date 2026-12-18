@@ -1,6 +1,3 @@
-// Path: crates/textureportal_core/src/gpu/mod.rs
-// Description: GPU module exports.
-
 mod blur;
 mod blur_pipeline;
 mod blur_shader;

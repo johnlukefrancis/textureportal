@@ -1,6 +1,3 @@
-// Path: crates/textureportal_core/src/gpu/context.rs
-// Description: GPU context initialization and device selection.
-
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::OnceLock;
 

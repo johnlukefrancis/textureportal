@@ -1,8 +1,6 @@
-// Path: app/src/drop/settings.ts
-// Description: Drop settings state and persistence.
-
 import { createLogger } from "../obs/log";
 import type { MaterialProfileId, SurfaceIntent } from "../gen/textureportal_contract";
+import { isTauriRuntime } from "../platform/runtime";
 import {
   DEFAULT_PROFILE_INDEX,
   DEFAULTS,
@@ -23,8 +21,8 @@ type DropSettings = {
 
 const logger = createLogger("ui.drop.settings");
 
-const sourceValues: SurfaceIntent["source_mode"][] = ["albedo", "lit_capture", "auto"];
-const sourceDisplay = ["Albedo", "Lit", "Auto"];
+const sourceValues: SurfaceIntent["source_mode"][] = ["auto", "albedo", "lit_capture"];
+const sourceDisplay = ["Auto", "Albedo", "Lit"];
 const semanticsValues: SurfaceIntent["material_semantics"][] = ["dielectric", "conductor", "mixed"];
 const semanticsDisplay = ["Dielectric", "Conductor", "Mixed"];
 const polarityValues: SurfaceIntent["structure_polarity"][] = [
@@ -62,6 +60,17 @@ export const initDropSettings = (): DropSettings => {
     DEFAULTS.roughness_prior.variation,
     2,
   );
+  const engineValues: SurfaceIntent["engine"][] = isTauriRuntime()
+    ? ["auto", "neural", "algorithmic"]
+    : ["auto", "algorithmic"];
+  const engineDisplay = isTauriRuntime() ? ["Auto", "Neural", "Classic"] : ["Auto", "Classic"];
+  const engine = setupModeButton({
+    id: "engine-mode",
+    label: "Engine",
+    values: engineValues,
+    display: engineDisplay,
+    defaultIndex: defaultIndex(engineValues, DEFAULTS.engine),
+  });
   const source = setupModeButton({
     id: "source-mode",
     label: "Source",
@@ -152,6 +161,7 @@ export const initDropSettings = (): DropSettings => {
       },
       metallic_mask: mask ? { path: mask, white_is_metal: true } : null,
       compute_backend: compute.getValue(),
+      engine: engine.getValue(),
     };
   };
 
@@ -162,6 +172,7 @@ export const initDropSettings = (): DropSettings => {
     aoDistance.setValue(DEFAULTS.ao_distance_m);
     roughnessBaseline.setValue(DEFAULTS.roughness_prior.baseline);
     roughnessVariation.setValue(DEFAULTS.roughness_prior.variation);
+    engine.reset();
     source.reset();
     profile.reset();
     semantics.reset();
@@ -180,6 +191,7 @@ export const initDropSettings = (): DropSettings => {
       aoDistance.setValue(intent.ao_distance_m);
       roughnessBaseline.setValue(intent.roughness_prior.baseline);
       roughnessVariation.setValue(intent.roughness_prior.variation);
+      engine.setValue(intent.engine);
       source.setValue(intent.source_mode);
       profile.setValue(intent.material_profile);
       semantics.setValue(intent.material_semantics);

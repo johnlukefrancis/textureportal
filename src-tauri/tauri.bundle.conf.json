@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm build && pnpm build:cli-bundle",
+    "beforeBuildCommand": "pnpm build && pnpm build:cli-bundle && pnpm build:ort-bundle",
     "frontendDist": "../dist"
   },
   "app": {
@@ -18,7 +18,7 @@
         "width": 1360,
         "height": 1120,
         "resizable": false,
-        "visible": true
+        "visible": false
       }
     ],
     "security": {
@@ -34,6 +34,16 @@
     "externalBin": [
       "binaries/textureportal-cli"
     ],
+    "resources": {
+      "runtime-win/onnxruntime.dll": "onnxruntime.dll",
+      "runtime-win/DirectML.dll": "DirectML.dll",
+      "runtime-win/onnxruntime_providers_shared.dll": "onnxruntime_providers_shared.dll",
+      "runtime-win/msvcp140.dll": "msvcp140.dll",
+      "runtime-win/msvcp140_1.dll": "msvcp140_1.dll",
+      "runtime-win/vcruntime140.dll": "vcruntime140.dll",
+      "runtime-win/vcruntime140_1.dll": "vcruntime140_1.dll",
+      "runtime-win/THIRD_PARTY_LICENSES.txt": "THIRD_PARTY_LICENSES.txt"
+    },
     "targets": [
       "nsis"
     ],

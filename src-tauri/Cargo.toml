@@ -29,6 +29,8 @@ textureportal_core = { path = "../crates/textureportal_core" }
 textureportal_contract = { path = "../crates/textureportal_contract" }
 textureportal_runtime = { path = "../crates/textureportal_runtime" }
 base64 = "0.22"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "native-tls"] }
+sha2 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [

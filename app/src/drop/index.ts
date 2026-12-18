@@ -1,17 +1,27 @@
-// Path: app/src/drop/index.ts
-// Description: Drop view entry point.
-
+import type { GenerateMapsResponse } from "../gen/textureportal_contract";
 import { createLogger } from "../obs/log";
 import { generateMaps, type TextureInput } from "../platform/derive";
 import { listenAppEvent } from "../platform/events";
-import { onNativeDragDrop } from "../platform/tauri";
+import { isTauriRuntime } from "../platform/runtime";
+import { invokeTauri, onNativeDragDrop } from "../platform/tauri";
 import { extractTextureInput } from "./file_input";
+import { initModelDownload } from "./model_download";
 import { initDropSettings } from "./settings";
 import { createDropTimer } from "./timer";
 import { createDropStatus } from "./drop_status";
 import type { StatusPayload } from "./types";
 
 const dropLogger = createLogger("ui.drop");
+
+const formatRunBadge = (response: GenerateMapsResponse): string => {
+  const effective = response.stats.effective_intent;
+  const engineLabel = effective.algorithm_version.startsWith("tpnet_v3")
+    ? "Neural"
+    : "Classic";
+  const backendLabel = effective.executed_compute_backend.toUpperCase();
+  const secs = (response.duration_ms / 1000).toFixed(1);
+  return `${engineLabel} · ${backendLabel} · ${secs}s`;
+};
 
 export function initDrop() {
   const root = document.querySelector<HTMLDivElement>("#drop-root");
@@ -21,6 +31,7 @@ export function initDrop() {
   const pickButton = document.querySelector<HTMLButtonElement>("#pick-button");
   const fileInput = document.querySelector<HTMLInputElement>("#file-input");
   const statusText = document.querySelector<HTMLSpanElement>(".nav-status-text");
+  const engineBadge = document.querySelector<HTMLSpanElement>(".nav-status-vram");
   const { setState, setSaving, setStatusText } = createDropStatus(statusText);
 
   const settings = initDropSettings();
@@ -37,6 +48,16 @@ export function initDrop() {
   let pendingInputPath: string | null = null;
   let runToken = 0;
   let lastInput: TextureInput | null = null;
+
+  const modelDownload = initModelDownload({
+    engineBadge,
+    canUpgradeWithR6: () => lastInput !== null && settings.getIntent().engine !== "algorithmic",
+    onUpgradeWithR6: () => {
+      if (lastInput) {
+        void handleInput(lastInput);
+      }
+    },
+  });
 
   const inputLabel = (input: TextureInput): string =>
     input.kind === "path" ? input.path : input.file.name;
@@ -69,6 +90,10 @@ export function initDrop() {
       lastInput = input;
       settings.applyIntent(response.surface_intent);
       settings.setRegenerateEnabled(true);
+      if (engineBadge) {
+        engineBadge.textContent = formatRunBadge(response);
+      }
+      modelDownload.notifyRunCompleted(response.stats.effective_intent.algorithm_version);
     } catch (error) {
       if (token !== runToken) {
         return;
@@ -79,8 +104,6 @@ export function initDrop() {
       setSaving(false);
     } finally {
       if (token === runToken) {
-        // Only reset to idle if we haven't seen a saving event.
-        // If saving is in progress, the "done" event will handle cleanup.
         if (!sawSavingStatus) {
           setSaving(false);
           timer.stop();
@@ -98,6 +121,20 @@ export function initDrop() {
   });
 
   pickButton?.addEventListener("click", () => {
+    if (isTauriRuntime()) {
+      void invokeTauri<string | null>("pick_input_file")
+        .then((picked) => {
+          if (picked) {
+            void handleInput({ kind: "path", path: picked });
+          }
+        })
+        .catch((error: unknown) => {
+          dropLogger.error("pick_input_file failed", {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      return;
+    }
     fileInput?.click();
   });
 
@@ -116,6 +153,9 @@ export function initDrop() {
 
   root.addEventListener("drop", (event) => {
     event.preventDefault();
+    if (isTauriRuntime()) {
+      return;
+    }
     const file = event.dataTransfer?.files?.[0];
     if (file) {
       void handleInput({ kind: "file", file });
@@ -145,6 +185,27 @@ export function initDrop() {
     setState("idle");
   });
 
+  void listenAppEvent<GenerateMapsResponse>("textureportal-result", (event) => {
+    const response = event.payload;
+    if (!response) {
+      return;
+    }
+    if (activeRequestId && response.request_id !== activeRequestId) {
+      return;
+    }
+    if (!activeRequestId && pendingRequest && response.input_path !== pendingInputPath) {
+      return;
+    }
+    if (isTauriRuntime() && !lastInput && response.input_path) {
+      lastInput = { kind: "path", path: response.input_path };
+      settings.setRegenerateEnabled(true);
+    }
+    if (engineBadge) {
+      engineBadge.textContent = formatRunBadge(response);
+    }
+    modelDownload.notifyRunCompleted(response.stats.effective_intent.algorithm_version);
+  });
+
   void listenAppEvent<StatusPayload>("textureportal-status", (event) => {
     const payload = event.payload;
     if (!payload) {
@@ -153,7 +214,6 @@ export function initDrop() {
     if (activeRequestId && payload.request_id !== activeRequestId) {
       return;
     }
-    // request_id is per-run; only adopt for the current input_path to prevent stale events hijacking.
     if (
       !activeRequestId &&
       pendingRequest &&

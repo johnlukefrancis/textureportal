@@ -1,6 +1,3 @@
-// Path: app/src/preview/webgpu/textures.ts
-// Description: WebGPU texture upload helpers.
-
 import type { TextureUrlCandidates } from "../types/texture_urls";
 import { buildOutputUrlCandidates } from "../../platform/artifacts";
 
@@ -119,7 +116,7 @@ const textureFromBitmap = (
       GPUTextureUsage.RENDER_ATTACHMENT,
   });
   device.queue.copyExternalImageToTexture(
-    { source: bitmap },
+    { source: bitmap, flipY: true },
     { texture },
     { width: bitmap.width, height: bitmap.height },
   );

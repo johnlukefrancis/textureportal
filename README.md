@@ -1,15 +1,21 @@
 # TexturePortal
 
-[Try TexturePortal in the browser](https://texture-portal.com)
+[Download for Windows](https://johnlukefrancis.com/textureportal/) · [Try in the browser](https://texture-portal.com)
 
-TexturePortal turns a source texture into deterministic PBR maps, previews the
-result as a material, and scores how well the texture tiles.
+TexturePortal turns a single photo into tileable PBR material maps (`BaseColor`,
+`Normal`, `AO`, `Roughness`, `Metallic`, `ORM`, `Height`), previews the result
+as a 3D material, and scores how well the texture tiles.
 
-The public web app is the easiest way to use it: drop in an image, derive maps
-locally in the browser, inspect the material, check tileability, and download
-the generated files. Textures are not uploaded to a server. The local desktop
-app and CLI are for filesystem workflows, output folders, terminal automation,
-and batch/agent use.
+It ships with two local engines:
+
+- **Neural (Windows desktop & CLI):** runs a local neural PBR model on your
+  DirectX 12 GPU (NVIDIA, AMD, or Intel) with automatic CPU fallback. The
+  ~24 MB Windows installer bundles ONNX Runtime and DirectML and fetches the
+  807 MB Neural model once on first launch while the Classic engine works
+  immediately.
+- **Classic (browser & instant desktop fallback):** zero-model deterministic
+  pipeline running locally in your browser via WebGPU/WASM at
+  <https://texture-portal.com>, with no account or server upload.
 
 ![TexturePortal viewer screenshot](assets/screenshots/viewer.png)
 

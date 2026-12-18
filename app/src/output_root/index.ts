@@ -1,6 +1,3 @@
-// Path: app/src/output_root/index.ts
-// Description: Output menu initialization and multi-instance sync.
-
 import {
   getOutputRoot,
   setOutputRoot,
@@ -79,7 +76,9 @@ export async function initOutputRoot(): Promise<void> {
     return;
   }
 
+  let hasConfiguredRoot = false;
   const updateAll = (info: OutputRootInfo): void => {
+    hasConfiguredRoot = info.effective_path !== null;
     entries.forEach((entry) => applyUI(entry, info));
   };
 
@@ -106,6 +105,11 @@ export async function initOutputRoot(): Promise<void> {
   entries.forEach((entry) => {
     entry.trigger.addEventListener("click", (ev) => {
       ev.stopPropagation();
+      if (!hasConfiguredRoot) {
+        const lastDir = getRunState().result?.output_dir;
+        entry.path.textContent = lastDir ?? "---";
+        entry.path.title = lastDir ?? "No output root configured";
+      }
       entries.forEach((other) => {
         const shouldOpen = other === entry ? !entry.expanded : false;
         other.expanded = shouldOpen;

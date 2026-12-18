@@ -26,6 +26,8 @@ export type ComputeBackend = "auto" | "cpu" | "gpu";
 
 export type ConfidenceRecord = { source: number, polarity: number, structure: number, ao: number, roughness: number, reasons: Array<string>, };
 
+export type DeriveEngine = "auto" | "neural" | "algorithmic";
+
 export type DeriveQuality = { verdict: QualityVerdict, issues: Array<QualityIssue>, maps: Array<MapStats>, normal: NormalStats, };
 
 export type DeriveStats = { width: number, height: number, base_color_preserved: boolean, effective_intent: EffectiveSurfaceIntent, quality: DeriveQuality, source_suitability: SourceSuitabilityReport, detail_fidelity: DetailFidelityRecord, timings: DeriveTimings, };
@@ -66,6 +68,12 @@ export type MaterialProfileValues = { id: MaterialProfileId, tile_span_m: Physic
 
 export type MaterialSemantics = "dielectric" | "conductor" | "mixed";
 
+export type ModelDownloadPhase = "ready" | "missing" | "downloading" | "verifying" | "failed";
+
+export type ModelDownloadState = { phase: ModelDownloadPhase, model_name: string, bytes_downloaded: number, bytes_total: number, percent: number, error: string | null, target_path: string | null, };
+
+export type NeuralRuntimeStatus = { available: boolean, model_name: string, model_path: string | null, ort_path: string | null, detail: string, };
+
 export type NormalStats = { min_len: number, max_len: number, mean_len: number, mean_tilt_deg: number, max_tilt_deg: number, };
 
 export type OutputPaths = { base_color: string, normal: string, ao: string, roughness: string, metallic: string, orm: string, height: string, metadata: string, };
@@ -104,6 +112,6 @@ export type StructurePolarity = "light_is_high" | "dark_is_high" | "auto";
 
 export type StructurePolarityCandidate = { polarity: EffectiveStructurePolarity, score: number, reason: string, };
 
-export type SurfaceIntent = { source_mode: SourceMode, material_profile: MaterialProfileId, material_semantics: MaterialSemantics, tile_span_m: PhysicalTileSpan, relief_amplitude_m: number, structure_polarity: StructurePolarity, ao_distance_m: number, roughness_prior: RoughnessPrior, metallic_mask: ExplicitMetallicMask | null, compute_backend: ComputeBackend, };
+export type SurfaceIntent = { source_mode: SourceMode, material_profile: MaterialProfileId, material_semantics: MaterialSemantics, tile_span_m: PhysicalTileSpan, relief_amplitude_m: number, structure_polarity: StructurePolarity, ao_distance_m: number, roughness_prior: RoughnessPrior, metallic_mask: ExplicitMetallicMask | null, compute_backend: ComputeBackend, engine: DeriveEngine, };
 
 export type TileabilityReport = { score_percent: number, edge_match_score_percent: number, band_hf_similarity_score_percent: number, continuity_score_percent: number, frame_score_percent: number, seamless_score_percent: number, stripe_width: number, sample_count: number, score_lr: number, score_tb: number, error_lr: number, error_tb: number, color_lr: number, color_tb: number, gradient_lr: number, gradient_tb: number, band_hf_edge_energy_lr: number, band_hf_edge_energy_tb: number, band_hf_inner_energy_lr: number, band_hf_inner_energy_tb: number, band_hf_similarity_lr: number, band_hf_similarity_tb: number, band_hf_similarity_error_lr: number, band_hf_similarity_error_tb: number, continuity_score_lr: number, continuity_score_tb: number, continuity_error_lr: number, continuity_error_tb: number, frame_error_lr: number, frame_error_tb: number, };

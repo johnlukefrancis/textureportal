@@ -1,6 +1,3 @@
-// Path: crates/textureportal_cli/src/args.rs
-// Description: Clap argument contract for textureportal-cli.
-
 use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
@@ -15,41 +12,32 @@ pub struct Cli {
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
-    /// Derive PBR maps from one image or every image in a directory.
     Derive(DeriveArgs),
-    /// Print the Rust-owned material profile catalog.
     Profiles(ProfilesArgs),
 }
 
 #[derive(Args, Debug)]
 pub struct ProfilesArgs {
-    /// Emit machine-readable JSON.
     #[arg(long)]
     pub json: bool,
 }
 
 #[derive(Args, Debug)]
 pub struct DeriveArgs {
-    /// Input image or directory containing images.
     pub input: PathBuf,
 
-    /// Output root. Each input writes to <root>/<input_stem>_Output/.
     #[arg(long)]
     pub output_root: Option<PathBuf>,
 
-    /// Exact output directory for a single input file.
     #[arg(long)]
     pub output_dir: Option<PathBuf>,
 
-    /// Read a complete SurfaceIntent JSON object from a path, or '-' for stdin.
     #[arg(long)]
     pub intent_json: Option<String>,
 
-    /// Emit only final machine-readable JSON to stdout.
     #[arg(long)]
     pub json: bool,
 
-    /// Directory for CLI NDJSON logs. Defaults to TEXTUREPORTAL_LOG_DIR or ./logs.
     #[arg(long)]
     pub log_dir: Option<PathBuf>,
 
@@ -77,6 +65,8 @@ pub struct DeriveArgs {
     pub polarity: Option<StructurePolarityArg>,
     #[arg(long)]
     pub backend: Option<ComputeBackendArg>,
+    #[arg(long)]
+    pub engine: Option<DeriveEngineArg>,
     #[arg(long)]
     pub metallic_mask: Option<PathBuf>,
     #[arg(long)]
@@ -127,6 +117,14 @@ pub enum ComputeBackendArg {
     Gpu,
 }
 
+#[derive(Clone, Copy, Debug, ValueEnum)]
+#[clap(rename_all = "snake_case")]
+pub enum DeriveEngineArg {
+    Auto,
+    Neural,
+    Algorithmic,
+}
+
 impl DeriveArgs {
     pub fn has_intent_flags(&self) -> bool {
         self.source.is_some()
@@ -141,6 +139,7 @@ impl DeriveArgs {
             || self.roughness_variation.is_some()
             || self.polarity.is_some()
             || self.backend.is_some()
+            || self.engine.is_some()
             || self.metallic_mask.is_some()
             || self.metallic_mask_white_is_metal
     }

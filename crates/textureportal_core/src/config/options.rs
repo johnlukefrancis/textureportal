@@ -1,6 +1,3 @@
-// Path: crates/textureportal_core/src/config/options.rs
-// Description: Surface intent input contract and defaults.
-
 use serde::{Deserialize, Serialize};
 use std::hash::{Hash, Hasher};
 use ts_rs::TS;
@@ -20,10 +17,20 @@ pub enum ComputeBackend {
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash, TS, Default)]
 #[serde(rename_all = "snake_case")]
 #[ts(export_to = "textureportal_contract.d.ts")]
-pub enum SourceMode {
+pub enum DeriveEngine {
     #[default]
+    Auto,
+    Neural,
+    Algorithmic,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash, TS, Default)]
+#[serde(rename_all = "snake_case")]
+#[ts(export_to = "textureportal_contract.d.ts")]
+pub enum SourceMode {
     Albedo,
     LitCapture,
+    #[default]
     Auto,
 }
 
@@ -112,6 +119,8 @@ pub struct SurfaceIntent {
     pub metallic_mask: Option<ExplicitMetallicMask>,
     #[serde(default)]
     pub compute_backend: ComputeBackend,
+    #[serde(default)]
+    pub engine: DeriveEngine,
 }
 
 impl Default for SurfaceIntent {
@@ -155,6 +164,7 @@ impl SurfaceIntent {
             },
             metallic_mask: self.metallic_mask.clone(),
             compute_backend: self.compute_backend,
+            engine: self.engine,
         }
     }
 
@@ -171,6 +181,7 @@ impl SurfaceIntent {
         self.material_semantics.hash(&mut hasher);
         self.structure_polarity.hash(&mut hasher);
         self.compute_backend.hash(&mut hasher);
+        self.engine.hash(&mut hasher);
         self.metallic_mask.hash(&mut hasher);
         hasher.finish()
     }

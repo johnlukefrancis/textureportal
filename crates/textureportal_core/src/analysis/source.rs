@@ -1,6 +1,3 @@
-// Path: crates/textureportal_core/src/analysis/source.rs
-// Description: Source interpretation and effective intent resolution.
-
 use crate::analysis::lighting::{broad_lighting_artifact_mask, no_broad_lighting_mask};
 use crate::config::effective_intent::{
     BackendExecution, EffectiveSourceMode, EffectiveStructurePolarity, EffectiveSurfaceIntent,
@@ -17,7 +14,7 @@ use crate::derive::structure::{chroma_edge_mask_with_backend, luminance};
 use crate::filters::backend_report::BackendUsage;
 use crate::filters::scale_space::WrappedScaleSpace;
 
-pub const ALGORITHM_VERSION: &str = "material_profiled_pbr_v1";
+pub const ALGORITHM_VERSION: &str = "material_profiled_pbr_v1_5";
 pub const PROFILE_VERSION: &str = PROFILE_CATALOG_VERSION;
 
 #[derive(Clone, Debug)]
@@ -42,79 +39,130 @@ pub fn analyze_source(
     backend_usage: &mut BackendUsage,
 ) -> (SourceAnalysis, EffectiveSourceMode) {
     let lum = luminance(base);
-    let sigma = ((base.width().min(base.height()) as f32) * 0.25).max(1.0);
+    let min_dim = base.width().min(base.height()) as f32;
+    let sigma = (min_dim * 0.22).max(1.0);
+    let mid_sigma = (min_dim * 0.055).max(1.0);
     let mut scale_space = WrappedScaleSpace::new(&lum, backend, backend_usage);
     let illumination = scale_space.blur(sigma, "source.illumination_blur");
-    let (min_i, max_i) = min_max(&illumination);
-    let low_frequency_range = (max_i - min_i).max(0.0);
+    let mid_illumination = scale_space.blur(mid_sigma, "source.mid_illumination_blur");
     let chroma_edge_mask = chroma_edge_mask_with_backend(base, backend, backend_usage);
-    let chroma_edge_mean = mean(&chroma_edge_mask);
+    finish_source_analysis(base, intent, lum, illumination, mid_illumination, chroma_edge_mask)
+}
+
+pub fn analyze_source_for_neural(
+    base: &RgbImage,
+    intent: &SurfaceIntent,
+) -> (SourceAnalysis, EffectiveSourceMode) {
+    let lum = luminance(base);
     let highlight_pct = pct_where(&lum, 0.92);
-
-    let mut warnings = Vec::new();
-    let mut assumptions = Vec::new();
-    let source_mode = match intent.source_mode {
-        SourceMode::Albedo => {
-            assumptions.push("declared_source_albedo".to_string());
-            EffectiveSourceMode::Albedo
-        }
-        SourceMode::LitCapture => {
-            assumptions.push("declared_source_lit_capture".to_string());
-            EffectiveSourceMode::LitCapture
-        }
-        SourceMode::Auto => {
-            let lit_score = low_frequency_range - chroma_edge_mean * 0.25;
-            if lit_score > 0.16 {
-                assumptions.push("auto_source_lit_capture_from_low_frequency_range".to_string());
-                EffectiveSourceMode::LitCapture
-            } else {
-                assumptions.push("auto_source_albedo_from_low_frequency_range".to_string());
-                EffectiveSourceMode::Albedo
-            }
-        }
+    let (low_frequency_range, chroma_edge_mean) = coarse_source_metrics(base, &lum);
+    let (source_mode, assumption) = match intent.source_mode {
+        SourceMode::Albedo => (EffectiveSourceMode::Albedo, "declared_source_albedo"),
+        SourceMode::LitCapture => (EffectiveSourceMode::LitCapture, "declared_source_lit_capture"),
+        SourceMode::Auto => (EffectiveSourceMode::LitCapture, "neural_auto_delight"),
     };
-
+    let mut warnings = Vec::new();
     let mut confidence = match source_mode {
         EffectiveSourceMode::Albedo => 0.92 - (low_frequency_range * 0.5).min(0.35),
-        EffectiveSourceMode::LitCapture => 0.82 - (chroma_edge_mean * 0.55).min(0.3),
+        EffectiveSourceMode::LitCapture => 0.88 - (chroma_edge_mean * 0.45).min(0.3),
     };
     if highlight_pct > 1.0 {
         confidence -= 0.12;
         warnings.push("highlight_pixels_make_lit_capture_separation_less_certain".to_string());
     }
-    if intent.source_mode == SourceMode::Auto {
-        confidence -= 0.08;
-    }
     confidence = confidence.clamp(0.05, 1.0);
     if confidence < 0.65 {
         warnings.push("source_interpretation_low_confidence".to_string());
     }
-
-    let base_color = match source_mode {
-        EffectiveSourceMode::Albedo => base.clone(),
-        EffectiveSourceMode::LitCapture => apply_illumination_separation(base, &illumination),
-    };
-    let broad_lighting_mask = match source_mode {
-        EffectiveSourceMode::Albedo => no_broad_lighting_mask(base.width(), base.height()),
-        EffectiveSourceMode::LitCapture => broad_lighting_artifact_mask(&lum, &illumination),
-    };
-
+    let empty_f = FloatImage::new(1, 1, 0.0);
+    let empty_rgb = RgbImage::new(1, 1, [0.0, 0.0, 0.0]);
     (
         SourceAnalysis {
-            base_color,
+            base_color: empty_rgb,
             luminance: lum,
-            chroma_edge_mask,
-            illumination,
-            broad_lighting_mask,
+            chroma_edge_mask: empty_f.clone(),
+            illumination: empty_f.clone(),
+            broad_lighting_mask: empty_f,
             low_frequency_range,
             chroma_edge_mean,
             highlight_pct,
             source_confidence: confidence,
-            assumptions,
+            assumptions: vec![assumption.to_string()],
             warnings,
         },
         source_mode,
     )
+}
+
+fn coarse_source_metrics(base: &RgbImage, lum: &FloatImage) -> (f32, f32) {
+    let sw = base.width();
+    let sh = base.height();
+    let gw = sw.min(64).max(1);
+    let gh = sh.min(64).max(1);
+    let mut grid_l = vec![0.0f32; gw * gh];
+    let mut grid_rg = vec![[0.0f32; 2]; gw * gh];
+    for gy in 0..gh {
+        let y0 = gy * sh / gh;
+        let y1 = ((gy + 1) * sh / gh).max(y0 + 1).min(sh);
+        for gx in 0..gw {
+            let x0 = gx * sw / gw;
+            let x1 = ((gx + 1) * sw / gw).max(x0 + 1).min(sw);
+            let mut l_acc = 0.0f32;
+            let mut r_acc = 0.0f32;
+            let mut g_acc = 0.0f32;
+            let mut b_acc = 0.0f32;
+            let mut cnt = 0.0f32;
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    let px = base.get(x, y);
+                    l_acc += lum.get(x, y);
+                    r_acc += px[0];
+                    g_acc += px[1];
+                    b_acc += px[2];
+                    cnt += 1.0;
+                }
+            }
+            let inv = 1.0 / cnt.max(1.0);
+            let r = r_acc * inv;
+            let g = g_acc * inv;
+            let b = b_acc * inv;
+            let sum = (r + g + b).max(1e-4);
+            grid_l[gy * gw + gx] = l_acc * inv;
+            grid_rg[gy * gw + gx] = [r / sum, g / sum];
+        }
+    }
+    let radius = (gw.min(gh) / 5).max(1) as isize;
+    let mut min_i = f32::INFINITY;
+    let mut max_i = f32::NEG_INFINITY;
+    let mut chroma_sum = 0.0f32;
+    for y in 0..gh {
+        let yn = (y + 1) % gh;
+        for x in 0..gw {
+            let xn = (x + 1) % gw;
+            let mut acc = 0.0f32;
+            let mut cnt = 0.0f32;
+            for dy in -radius..=radius {
+                let yy = (y as isize + dy).rem_euclid(gh as isize) as usize;
+                for dx in -radius..=radius {
+                    let xx = (x as isize + dx).rem_euclid(gw as isize) as usize;
+                    acc += grid_l[yy * gw + xx];
+                    cnt += 1.0;
+                }
+            }
+            let blurred = acc / cnt.max(1.0);
+            min_i = min_i.min(blurred);
+            max_i = max_i.max(blurred);
+            let c0 = grid_rg[y * gw + x];
+            let cx = grid_rg[y * gw + xn];
+            let cy = grid_rg[yn * gw + x];
+            let dx = (cx[0] - c0[0]).abs() + (cx[1] - c0[1]).abs();
+            let dy = (cy[0] - c0[0]).abs() + (cy[1] - c0[1]).abs();
+            chroma_sum += (dx + dy).min(1.0);
+        }
+    }
+    let low_freq_range = (max_i - min_i).max(0.0);
+    let chroma_edge_mean = (chroma_sum / (gw * gh).max(1) as f32).clamp(0.0, 1.0);
+    (low_freq_range, chroma_edge_mean)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -125,14 +173,30 @@ pub async fn analyze_source_async(
     backend_usage: &mut BackendUsage,
 ) -> (SourceAnalysis, EffectiveSourceMode) {
     let lum = luminance(base);
-    let sigma = ((base.width().min(base.height()) as f32) * 0.25).max(1.0);
+    let min_dim = base.width().min(base.height()) as f32;
+    let sigma = (min_dim * 0.22).max(1.0);
+    let mid_sigma = (min_dim * 0.055).max(1.0);
     let mut scale_space = WrappedScaleSpace::new(&lum, backend, backend_usage);
     let illumination = scale_space
         .blur_async(sigma, "source.illumination_blur")
         .await;
+    let mid_illumination = scale_space
+        .blur_async(mid_sigma, "source.mid_illumination_blur")
+        .await;
+    let chroma_edge_mask = chroma_edge_mask_with_backend_async(base, backend, backend_usage).await;
+    finish_source_analysis(base, intent, lum, illumination, mid_illumination, chroma_edge_mask)
+}
+
+fn finish_source_analysis(
+    base: &RgbImage,
+    intent: &SurfaceIntent,
+    lum: FloatImage,
+    illumination: FloatImage,
+    mid_illumination: FloatImage,
+    chroma_edge_mask: FloatImage,
+) -> (SourceAnalysis, EffectiveSourceMode) {
     let (min_i, max_i) = min_max(&illumination);
     let low_frequency_range = (max_i - min_i).max(0.0);
-    let chroma_edge_mask = chroma_edge_mask_with_backend_async(base, backend, backend_usage).await;
     let chroma_edge_mean = mean(&chroma_edge_mask);
     let highlight_pct = pct_where(&lum, 0.92);
 
@@ -149,7 +213,7 @@ pub async fn analyze_source_async(
         }
         SourceMode::Auto => {
             let lit_score = low_frequency_range - chroma_edge_mean * 0.25;
-            if lit_score > 0.16 {
+            if lit_score > 0.12 {
                 assumptions.push("auto_source_lit_capture_from_low_frequency_range".to_string());
                 EffectiveSourceMode::LitCapture
             } else {
@@ -177,7 +241,9 @@ pub async fn analyze_source_async(
 
     let base_color = match source_mode {
         EffectiveSourceMode::Albedo => base.clone(),
-        EffectiveSourceMode::LitCapture => apply_illumination_separation(base, &illumination),
+        EffectiveSourceMode::LitCapture => {
+            apply_illumination_separation(base, &illumination, &mid_illumination, &chroma_edge_mask)
+        }
     };
     let broad_lighting_mask = match source_mode {
         EffectiveSourceMode::Albedo => no_broad_lighting_mask(base.width(), base.height()),
@@ -346,12 +412,22 @@ fn evaluate_polarity(
     }
 }
 
-fn apply_illumination_separation(base: &RgbImage, illumination: &FloatImage) -> RgbImage {
+fn apply_illumination_separation(
+    base: &RgbImage,
+    illumination: &FloatImage,
+    mid_illumination: &FloatImage,
+    chroma_edge_mask: &FloatImage,
+) -> RgbImage {
     let mean_illum = mean(illumination).max(1e-4);
     RgbImage::from_par_fn(base.width(), base.height(), |x, y| {
         let rgb = base.get(x, y);
-        let low_frequency_scale = (mean_illum / illumination.get(x, y).max(1e-4)).clamp(0.5, 2.0);
-        let scale = low_frequency_scale;
+        let broad = illumination.get(x, y).max(1e-4);
+        let mid = mid_illumination.get(x, y).max(1e-4);
+        let chroma_guard = (1.0 - chroma_edge_mask.get(x, y) * 0.75).clamp(0.25, 1.0);
+        let broad_scale = (mean_illum / broad).clamp(0.55, 1.9);
+        let mid_ratio = (broad / mid).clamp(0.72, 1.45);
+        let mid_scale = 1.0 + (mid_ratio - 1.0) * 0.45 * chroma_guard;
+        let scale = (broad_scale * mid_scale).clamp(0.5, 2.2);
         [
             (rgb[0] * scale).clamp(0.0, 1.0),
             (rgb[1] * scale).clamp(0.0, 1.0),

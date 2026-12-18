@@ -1,6 +1,3 @@
-// Path: src-tauri/src/lib/commands/output_root.rs
-// Description: Tauri commands for output root get/set/open/pick.
-
 use std::path::Path;
 
 use serde::Serialize;
@@ -79,9 +76,11 @@ pub async fn set_output_root(
 }
 
 #[tauri::command]
-pub async fn open_output_root(state: tauri::State<'_, OutputRootState>) -> Result<String, String> {
-    let effective = state.effective();
-    let path_str = effective.ok_or_else(|| "No output root configured".to_string())?;
+pub async fn open_output_root(
+    state: tauri::State<'_, OutputRootState>,
+) -> Result<String, String> {
+    let effective = state.effective().or_else(|| state.last_output_io());
+    let path_str = effective.ok_or_else(|| "No output folder available yet".to_string())?;
     let path = Path::new(&path_str);
     if !path.exists() {
         std::fs::create_dir_all(path)
